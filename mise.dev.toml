@@ -1,0 +1,4 @@
+# Tools only developers need. mise loads this file when the dev environment is selected.
+[tools]
+gh = "latest"
+herdr = "latest"

@@ -1,0 +1,2 @@
+# Developers get the dev environment by default. CI sets MISE_ENV=ci.
+env = ["dev"]

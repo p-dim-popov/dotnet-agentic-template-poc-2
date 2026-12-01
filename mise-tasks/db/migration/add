@@ -14,7 +14,7 @@ if [[ -z "$project" ]]; then
   exit 1
 fi
 
-dotnet ef migrations add "$name" \
+dotnet-ef migrations add "$name" \
   --project "$project" \
   --startup-project aspire/MigrationWorker \
   --context "${module}DbContext" \

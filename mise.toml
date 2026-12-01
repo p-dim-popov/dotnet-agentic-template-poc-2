@@ -1,0 +1,34 @@
+# What every build needs. CI installs from this file.
+[tools]
+dotnet = "11.0.100"
+node = "26"
+"dotnet:Aspire.Cli" = "17.0.0"
+"dotnet:dotnet-ef" = "11.0.0"
+"dotnet:Microsoft.OpenApi.Kiota" = "1.39.0"
+
+[settings]
+experimental = true
+
+[tasks.dev]
+description = "Start everything through the Aspire AppHost"
+run = "dotnet run --project aspire/AppHost"
+
+[tasks.build]
+description = "Build the solution"
+run = "dotnet build App.slnx"
+
+[tasks.test]
+description = "Unit, module, architecture and host tests"
+run = "dotnet test --solution App.slnx"
+
+[tasks."test:modules"]
+description = "Module tests only. Run these before the first live run."
+run = "dotnet test --solution App.slnx --filter-not-namespace '*Architecture*' --filter-not-namespace '*Hosts*'"
+
+[tasks."test:arch"]
+description = "Architecture tests only"
+run = "dotnet test --project tests/Architecture.Tests"
+
+[tasks."db:reset"]
+description = "Drop the local database and rebuild it from zero"
+run = "dotnet run --project aspire/AppHost -- --reset-database"
