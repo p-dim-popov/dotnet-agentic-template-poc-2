@@ -8,7 +8,7 @@ module="$1"
 name="$2"
 
 # The context sits in the module's main project, or in <Module>.Infrastructure for a Level 3 module.
-project="$(find modules -name "${module}.Infrastructure.csproj" -o -name "${module}.csproj" | sort | head -n 1)"
+project="$(find modules \( -name "${module}.Infrastructure.csproj" -o -name "${module}.csproj" -o -name "*.${module}.csproj" \) | sort | head -n 1)"
 if [[ -z "$project" ]]; then
   echo "No project found for module '${module}' under modules/." >&2
   exit 1

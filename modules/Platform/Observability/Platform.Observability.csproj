@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Kernel/Platform.Kernel.csproj" />
+    <ProjectReference Include="../../../aspire/ServiceDefaults/ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>

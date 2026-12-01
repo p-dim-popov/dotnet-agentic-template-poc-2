@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Yarp.ReverseProxy" />
+    <PackageReference Include="FluentValidation" />
+    <ProjectReference Include="../Kernel/Platform.Kernel.csproj" />
+  </ItemGroup>
+</Project>
