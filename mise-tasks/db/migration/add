@@ -14,6 +14,9 @@ if [[ -z "$project" ]]; then
   exit 1
 fi
 
+# A project that was just created has no restore output yet.
+dotnet restore aspire/MigrationWorker --nologo -v quiet
+
 dotnet-ef migrations add "$name" \
   --project "$project" \
   --startup-project aspire/MigrationWorker \

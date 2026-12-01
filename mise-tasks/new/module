@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#MISE description="Scaffold a Level 1 Domain module that passes the checks: mise run new:module <Name>"
+#USAGE arg "<name>" help="Module name in PascalCase, such as Payments"
+set -euo pipefail
+
+name="$1"
+target="modules/Domain/${name}"
+
+if [[ -e "$target" ]]; then
+  echo "${target} already exists." >&2
+  exit 1
+fi
+
+dotnet new install templates/module --force > /dev/null
+dotnet new app-module --name "$name" --output "$target"
+
+# The hosts and the migration worker find the module through a project reference.
+dotnet add hosts/Cloud/Cloud.csproj reference "${target}/${name}/${name}.csproj" > /dev/null
+mise run sln > /dev/null
+mise run db:migration:add "$name" Initial
+
+echo "Created ${target}. Add entities and features, then run: dotnet test --project ${target}/${name}.Tests"

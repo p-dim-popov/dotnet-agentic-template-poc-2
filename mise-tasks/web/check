@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Typecheck and lint for the React app, boundaries included"
+set -euo pipefail
+
+npm --prefix web/apps/storefront ci --silent
+npm --prefix web/apps/storefront run check

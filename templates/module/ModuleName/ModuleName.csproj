@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../ModuleName.Contracts/ModuleName.Contracts.csproj" />
+    <ProjectReference Include="../../../Platform/Persistence/Platform.Persistence.csproj" />
+  </ItemGroup>
+</Project>

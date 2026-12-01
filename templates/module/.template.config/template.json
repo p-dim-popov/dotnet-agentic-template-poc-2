@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Template",
+  "classifications": ["Module"],
+  "identity": "App.Templates.Module",
+  "name": "Level 1 Domain module",
+  "shortName": "app-module",
+  "sourceName": "ModuleName",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" }
+}

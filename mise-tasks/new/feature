@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#MISE description="Scaffold a command slice (record, handler, validator, test): mise run new:feature <Module> <Name>"
+#USAGE arg "<module>" help="Module name, such as Catalog"
+#USAGE arg "<name>" help="Command name in PascalCase, such as ArchiveProduct"
+set -euo pipefail
+
+module="$1"
+name="$2"
+
+project="$(find modules -name "${module}.csproj" -not -path '*/obj/*' | head -n 1)"
+if [[ -z "$project" ]]; then
+  echo "No Level 1 or Level 2 module named '${module}' under modules/." >&2
+  exit 1
+fi
+
+# The module folder holds <Module>.Contracts, <Module> and <Module>.Tests.
+target="$(dirname "$(dirname "$project")")"
+
+dotnet new install templates/feature --force > /dev/null
+dotnet new app-feature --name "$name" --module "$module" --output "$target"
+
+echo "Created the ${name} slice in ${target}. Next: add the endpoint in the app under modules/Experience."

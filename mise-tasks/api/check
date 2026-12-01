@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+#MISE description="Fail when a committed OpenAPI document or generated client is stale"
+#MISE depends=["api:generate"]
+set -euo pipefail
+
+if ! git diff --exit-code --stat -- 'web/apps/*/openapi.json' web/apps/backoffice/Client web/apps/storefront/src/client; then
+  echo "The files above are stale. Run 'mise run api:generate' and commit the result." >&2
+  exit 1
+fi
+
+untracked="$(git ls-files --others --exclude-standard -- web/apps/backoffice/Client web/apps/storefront/src/client)"
+if [[ -n "$untracked" ]]; then
+  echo "Generated files are not committed:" >&2
+  echo "$untracked" >&2
+  exit 1
+fi

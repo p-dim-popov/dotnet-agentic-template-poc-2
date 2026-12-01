@@ -1,0 +1,39 @@
+<Project>
+  <!--
+    The publish step builds the frontend of every app in the host and copies its output into wwwroot/<app>.
+    An app is a project reference under modules/Experience. Its frontend is web/apps/<app>.
+    The host image then serves the endpoints and the frontend files on one origin.
+  -->
+  <Target Name="PublishFrontends" BeforeTargets="ComputeResolvedFilesToPublishList" Condition="'$(PublishFrontends)' != 'false'">
+    <PropertyGroup>
+      <_WebApps>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', 'web', 'apps'))</_WebApps>
+      <_FrontendStage>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'frontends'))</_FrontendStage>
+    </PropertyGroup>
+    <ItemGroup>
+      <_AppProject Include="@(ProjectReference->'%(FullPath)')" />
+      <_AppProject Remove="@(_AppProject)" Condition="!$([System.String]::Copy('%(FullPath)').Replace('\', '/').Contains('/modules/Experience/'))" />
+      <_App Include="@(_AppProject->'%(Filename)'->ToLowerInvariant())" />
+    </ItemGroup>
+
+    <RemoveDir Directories="$(_FrontendStage)" />
+
+    <!-- A React app: npm builds it into dist. -->
+    <Exec Command="npm ci --silent" WorkingDirectory="$(_WebApps)%(_App.Identity)" Condition="Exists('$(_WebApps)%(_App.Identity)/package.json')" />
+    <Exec Command="npm run build --silent" WorkingDirectory="$(_WebApps)%(_App.Identity)" Condition="Exists('$(_WebApps)%(_App.Identity)/package.json')" />
+
+    <!-- A Blazor app: dotnet publishes it, and its wwwroot is the site. -->
+    <Exec
+      Command="dotnet publish -c Release --nologo -v quiet -o &quot;$(_FrontendStage)%(_App.Identity)&quot;"
+      WorkingDirectory="$(_WebApps)%(_App.Identity)"
+      Condition="!Exists('$(_WebApps)%(_App.Identity)/package.json') And Exists('$(_WebApps)%(_App.Identity)')" />
+
+    <ItemGroup>
+      <_FrontendFile Include="$(_WebApps)%(_App.Identity)/dist/**" App="%(_App.Identity)" />
+      <_FrontendFile Include="$(_FrontendStage)%(_App.Identity)/wwwroot/**" App="%(_App.Identity)" />
+      <ResolvedFileToPublish
+        Include="@(_FrontendFile)"
+        RelativePath="wwwroot/%(_FrontendFile.App)/%(RecursiveDir)%(Filename)%(Extension)"
+        CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

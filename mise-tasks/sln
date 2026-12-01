@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Rewrite App.slnx from the project files on disk"
+set -euo pipefail
+
+{
+  echo '<Solution>'
+  find aspire hosts modules tests web -name '*.csproj' -not -path '*/bin/*' -not -path '*/obj/*' -not -path '*/node_modules/*' \
+    | sort \
+    | awk -F/ '{
+        folder = "/" $1 "/"
+        if ($1 == "modules") { folder = "/" $1 "/" $2 "/" }
+        if (folder != last) { if (last != "") print "  </Folder>"; print "  <Folder Name=\"" folder "\">"; last = folder }
+        print "    <Project Path=\"" $0 "\" />"
+      }
+      END { if (last != "") print "  </Folder>" }'
+  echo '</Solution>'
+} > App.slnx
