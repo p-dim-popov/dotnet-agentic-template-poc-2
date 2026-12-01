@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -30,6 +31,10 @@ internal sealed class HttpModule : IModule
         builder.Services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
         builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+
+        // A number is a number. The default also accepts strings, and every generated client would then say so.
+        builder.Services.ConfigureHttpJsonOptions(
+            options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 
         builder.Services.AddAntiforgery(options => options.HeaderName = AntiforgeryTokens.HeaderName);
         builder.Services.AddHttpForwarder();

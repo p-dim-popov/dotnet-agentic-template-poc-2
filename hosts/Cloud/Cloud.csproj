@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The cloud host: every app in one image. A host is a list of project references and holds no logic. -->
+  <ItemGroup>
+    <ProjectReference Include="../../modules/Experience/Backoffice/Backoffice.csproj" />
+    <ProjectReference Include="../../modules/Experience/Storefront/Storefront.csproj" />
+    <ProjectReference Include="../../modules/Platform/Observability/Platform.Observability.csproj" />
+  </ItemGroup>
+
+  <!-- Each app's OpenAPI document is written at build time, next to the frontend that generates its client from it. -->
+  <PropertyGroup>
+    <OpenApiDocumentsDirectory>$(BaseIntermediateOutputPath)openapi</OpenApiDocumentsDirectory>
+    <!-- The client generators read OpenAPI 3.1. -->
+    <OpenApiGenerateDocumentsOptions>--openapi-version OpenApi3_1</OpenApiGenerateDocumentsOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+  </ItemGroup>
+  <Target Name="CopyOpenApiDocuments" AfterTargets="GenerateOpenApiDocuments">
+    <ItemGroup>
+      <_OpenApiDocument Include="$(OpenApiDocumentsDirectory)/$(MSBuildProjectName)_*.json" />
+    </ItemGroup>
+    <Copy
+      SourceFiles="@(_OpenApiDocument)"
+      DestinationFiles="@(_OpenApiDocument->'$(MSBuildProjectDirectory)/../../web/apps/$([System.String]::Copy('%(Filename)').Replace('$(MSBuildProjectName)_', ''))/openapi.json')"
+      SkipUnchangedFiles="true" />
+  </Target>
+</Project>

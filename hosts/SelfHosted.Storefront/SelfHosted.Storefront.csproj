@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The customer image for the Storefront app. It contains no code of any other app. -->
+  <ItemGroup>
+    <ProjectReference Include="../../modules/Experience/Storefront/Storefront.csproj" />
+    <ProjectReference Include="../../modules/Platform/Observability/Platform.Observability.csproj" />
+  </ItemGroup>
+</Project>

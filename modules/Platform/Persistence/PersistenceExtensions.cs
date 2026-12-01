@@ -48,3 +48,22 @@ public static class PersistenceExtensions
 
 /// <summary>One entry per registered module context.</summary>
 public sealed record ModuleContext(Type ContextType);
+
+public static class HostMigrationExtensions
+{
+    /// <summary>
+    /// Applies every module's migrations in this host. Only a self-hosted host calls this at startup.
+    /// EF Core's migration lock makes the first replica migrate while the others wait.
+    /// </summary>
+    public static async Task MigrateModulesAsync(this IHost host)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var migrator = scope.ServiceProvider.GetRequiredService<ModuleMigrator>();
+        await migrator.MigrateAsync();
+
+        if (scope.ServiceProvider.GetRequiredService<IConfiguration>().GetValue("DemoData", false))
+        {
+            await migrator.SeedDemoDataAsync();
+        }
+    }
+}

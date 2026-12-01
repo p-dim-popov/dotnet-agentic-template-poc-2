@@ -14,7 +14,7 @@ public static class EndpointMapping
     {
         var routes = new AppRoutes(
             app.MapGroup(RouteConventions.Api).AddEndpointFilter<AntiforgeryFilter>().ProducesProblem(StatusCodes.Status401Unauthorized),
-            app.MapGroup(RouteConventions.Bff).AddEndpointFilter<AntiforgeryFilter>().ExcludeFromDescription());
+            app.MapGroup(RouteConventions.Bff).AddEndpointFilter<AntiforgeryFilter>());
 
         var endpoints = assembly.GetTypes()
             .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(IEndpoint).IsAssignableFrom(type))

@@ -20,9 +20,12 @@ internal sealed class IdentityModule : IModule
         builder.AddDemoData<IdentityDemoData>();
 
         // Session cookies are protected with keys from the database, so any instance can read them.
-        builder.Services.AddDataProtection()
-            .SetApplicationName("modular-monolith")
-            .PersistKeysToDbContext<IdentityDbContext>();
+        // Tools that build the host without a database (dotnet-ef, the OpenAPI writer) keep the keys in memory.
+        var dataProtection = builder.Services.AddDataProtection().SetApplicationName("modular-monolith");
+        if (builder.Configuration.ModuleConnectionString(typeof(IdentityDbContext)) is not null)
+        {
+            dataProtection.PersistKeysToDbContext<IdentityDbContext>();
+        }
 
         // Every Experience module in this host is an app with its own sign-in.
         var apps = builder.Modules().InTier(Tier.Experience).Select(module => module.ShortName).ToList();

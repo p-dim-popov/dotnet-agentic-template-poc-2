@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Storefront app's backend for frontend: endpoints and screen-shaped queries. It stores nothing. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../Platform/Http/Platform.Http.csproj" />
+    <ProjectReference Include="../../Platform/Messaging/Platform.Messaging.csproj" />
+    <ProjectReference Include="../../Platform/Persistence/Platform.Persistence.csproj" />
+    <!-- The app signs in through Integration.Identity. Referencing the module puts it in every host that ships this app. -->
+    <ProjectReference Include="../../Integration/Identity/Integration.Identity.Contracts/Integration.Identity.Contracts.csproj" />
+    <ProjectReference Include="../../Integration/Identity/Integration.Identity/Integration.Identity.csproj" />
+    <!-- Contracts to send commands. Main projects to read public entities. -->
+    <ProjectReference Include="../../Domain/StorefrontUsers/StorefrontUsers.Contracts/StorefrontUsers.Contracts.csproj" />
+    <ProjectReference Include="../../Domain/StorefrontUsers/StorefrontUsers/StorefrontUsers.csproj" />
+    <ProjectReference Include="../../Domain/Catalog/Catalog/Catalog/Catalog.csproj" />
+    <ProjectReference Include="../../Domain/Catalog/CatalogInventory/CatalogInventory/CatalogInventory.csproj" />
+    <ProjectReference Include="../../Domain/Orders/Orders.Contracts/Orders.Contracts.csproj" />
+    <ProjectReference Include="../../Domain/Orders/Orders.Domain/Orders.Domain.csproj" />
+  </ItemGroup>
+</Project>

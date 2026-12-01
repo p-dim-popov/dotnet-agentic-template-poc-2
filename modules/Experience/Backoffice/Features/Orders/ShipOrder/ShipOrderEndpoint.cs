@@ -1,0 +1,27 @@
+using BackofficeUsers.Permissions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Orders.Contracts;
+using Platform.Http;
+using Platform.Kernel;
+using Wolverine;
+
+namespace Backoffice.Features.Orders;
+
+internal sealed class ShipOrderEndpoint : IEndpoint
+{
+    public static RouteHandlerBuilder Map(AppRoutes routes) => routes.Api
+        .MapPost("/orders/{orderId:guid}/ship", Handle)
+        .RequireAuthorization(BackofficePermissions.OrdersShip)
+        .ProducesProblem(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status409Conflict);
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+        Guid orderId, IMessageBus bus, CancellationToken cancellationToken)
+    {
+        var result = await bus.InvokeAsync<Result>(new ShipOrder(orderId), cancellationToken);
+
+        return result.IsSuccess ? TypedResults.NoContent() : result.Error.ToProblem();
+    }
+}
