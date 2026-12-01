@@ -1,0 +1,11 @@
+bin/
+obj/
+node_modules/
+dist/
+.vs/
+*.user
+mise.local.toml
+.aspire/
+TestResults/
+aspire-output/
+*.tsbuildinfo

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- The one package: reads the host's deps.json to find the projects it references. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyModel" />
+  </ItemGroup>
+</Project>

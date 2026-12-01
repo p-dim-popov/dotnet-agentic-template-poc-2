@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#MISE description="Add a migration to one module: mise run db:migration:add <Module> <Name>"
+#USAGE arg "<module>" help="Module name, such as Catalog"
+#USAGE arg "<name>" help="Migration name, such as AddProductBarcode"
+set -euo pipefail
+
+module="$1"
+name="$2"
+
+# The context sits in the module's main project, or in <Module>.Infrastructure for a Level 3 module.
+project="$(find modules -name "${module}.Infrastructure.csproj" -o -name "${module}.csproj" | sort | head -n 1)"
+if [[ -z "$project" ]]; then
+  echo "No project found for module '${module}' under modules/." >&2
+  exit 1
+fi
+
+dotnet ef migrations add "$name" \
+  --project "$project" \
+  --startup-project aspire/MigrationWorker \
+  --context "${module}DbContext" \
+  --output-dir Persistence/Migrations

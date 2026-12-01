@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../../../Platform/Kernel/Platform.Kernel.csproj" />
+    <ProjectReference Include="../../../../Platform/Money/Platform.Money.csproj" />
+  </ItemGroup>
+</Project>
