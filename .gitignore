@@ -9,3 +9,5 @@ mise.local.toml
 TestResults/
 aspire-output/
 *.tsbuildinfo
+artifacts/
+deploy/

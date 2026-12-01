@@ -28,7 +28,3 @@ run = "dotnet test --solution App.slnx --filter-not-namespace '*Architecture*' -
 [tasks."test:arch"]
 description = "Architecture tests only"
 run = "dotnet test --project tests/Architecture.Tests"
-
-[tasks."db:reset"]
-description = "Drop the local database and rebuild it from zero"
-run = "dotnet run --project aspire/AppHost -- --reset-database"

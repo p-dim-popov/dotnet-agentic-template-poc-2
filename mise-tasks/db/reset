@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#MISE description="Drop the local database and rebuild it from zero on the next 'mise run dev'"
+set -euo pipefail
+
+# The data lives in the named volume of the AppHost's PostgreSQL container. The next start applies every migration
+# and writes the demo data again. Keycloak keeps no data in development: it starts from its realm file.
+aspire stop > /dev/null 2>&1 || true
+
+# The containers take a moment to go away after the AppHost stops.
+for attempt in $(seq 1 30); do
+  if docker volume rm --force cloud-postgres > /dev/null 2>&1; then
+    break
+  fi
+  if [[ "$attempt" == 30 ]]; then
+    echo "The volume is still in use. Stop the container that uses it and run this task again." >&2
+    exit 1
+  fi
+  sleep 1
+done
+
+echo "Dropped the local database volume. Run 'mise run dev' to rebuild."

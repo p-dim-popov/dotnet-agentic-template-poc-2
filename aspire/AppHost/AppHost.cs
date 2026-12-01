@@ -21,10 +21,16 @@ var baseDomain = builder.AddParameter("base-domain", "dev.localhost");
 
 var keycloak = builder.AddKeycloak("keycloak")
     .WithImageTag("26.8")
-    .WithDataVolume($"{stack}-keycloak")
     .WithRealmImport("keycloak/app-realm.json")
     .WithEnvironment("BACKOFFICE_CLIENT_SECRET", backofficeSecret)
     .WithEnvironment("STOREFRONT_CLIENT_SECRET", storefrontSecret);
+
+if (builder.ExecutionContext.IsPublishMode)
+{
+    // A deployed Keycloak keeps its data. In development it starts from the realm file every time, because
+    // the realm holds each app's address and Aspire allocates a new port on every start.
+    keycloak.WithDataVolume($"{stack}-keycloak");
+}
 
 if (stack == "selfhosted")
 {
@@ -63,14 +69,27 @@ if (builder.ExecutionContext.IsRunMode)
 {
     // Development: each frontend has a dev server, and the host forwards unmatched requests to it.
     // The dev servers carry no proxy configuration. The browser only ever talks to the host.
+    // The Blazor dev server runs under dotnet watch, so hot reload works. It also works through the host.
     var backofficeWeb = builder
-        .AddDotnetProject(
-            "backoffice-web", "../../web/apps/backoffice/Backoffice.Web.csproj", options => options.ExcludeLaunchProfile = true)
+        .AddExecutable("backoffice-web", "dotnet", "../../web/apps/backoffice", "watch", "--non-interactive", "--no-launch-profile")
         .WithHttpEndpoint()
-        .WithEnvironment("ASPNETCORE_ENVIRONMENT", environment);
+        .WithEnvironment("ASPNETCORE_ENVIRONMENT", environment)
+        .WithEnvironment("DOTNET_WATCH_SUPPRESS_LAUNCH_BROWSER", "1");
+
+    backofficeWeb.WithEnvironment(
+        "ASPNETCORE_URLS",
+        ReferenceExpression.Create($"http://localhost:{backofficeWeb.GetEndpoint("http").Property(EndpointProperty.TargetPort)}"));
 
     var storefrontWeb = builder.AddViteApp("storefront-web", "../../web/apps/storefront")
         .WithNpm();
+
+    // The watcher: when backend code changes, it rewrites each app's OpenAPI document and regenerates both
+    // API clients. It builds into its own folder, so it never touches the files of the running host.
+    builder
+        .AddExecutable(
+            "api-clients", "dotnet", "../../hosts/Cloud",
+            "watch", "--non-interactive", "build", "--artifacts-path", "../../artifacts/api-clients", "--property:RegenerateApiClients=true")
+        .WaitFor(cloud);
 
     cloud
         .WithEnvironment("Apps__DevServers__Backoffice", backofficeWeb.GetEndpoint("http"))

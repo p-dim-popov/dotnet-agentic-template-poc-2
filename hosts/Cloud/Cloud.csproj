@@ -28,4 +28,9 @@
       DestinationFiles="@(_OpenApiDocument->'$(MSBuildProjectDirectory)/../../web/apps/$([System.String]::Copy('%(Filename)').Replace('$(MSBuildProjectName)_', ''))/openapi.json')"
       SkipUnchangedFiles="true" />
   </Target>
+
+  <!-- The watcher that the AppHost runs in development sets this property, so every rebuild also regenerates the API clients. -->
+  <Target Name="RegenerateApiClients" AfterTargets="CopyOpenApiDocuments" Condition="'$(RegenerateApiClients)' == 'true'">
+    <Exec Command="mise run api:clients" WorkingDirectory="$(MSBuildProjectDirectory)/../.." />
+  </Target>
 </Project>

@@ -5,16 +5,4 @@ set -euo pipefail
 # Building the cloud host writes web/apps/<app>/openapi.json for every app.
 dotnet build hosts/Cloud --nologo -v quiet
 
-# Blazor app: Kiota. The tool targets .NET 10, so it rolls forward to the installed runtime.
-DOTNET_ROLL_FORWARD=Major kiota generate \
-  --language CSharp \
-  --openapi web/apps/backoffice/openapi.json \
-  --output web/apps/backoffice/Client \
-  --class-name BackofficeApi \
-  --namespace-name Backoffice.Web.Client \
-  --exclude-backward-compatible \
-  --clean-output \
-  --log-level Warning
-
-# React app: Hey API.
-npm --prefix web/apps/storefront run generate --silent
+mise run api:clients

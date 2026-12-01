@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Net.Http.Headers;
+using Yarp.ReverseProxy.Transforms;
 
 namespace Platform.Http;
 
@@ -25,7 +27,21 @@ internal static class Frontends
 
         if (!string.IsNullOrEmpty(devServer))
         {
-            group.MapForwarder("/{**path}", devServer).AllowAnonymous().ExcludeFromDescription();
+            var devServerOrigin = new Uri(devServer).GetLeftPart(UriPartial.Authority);
+
+            group.MapForwarder("/{**path}", devServer, transforms => transforms.AddRequestTransform(context =>
+                {
+                    // The Blazor dev server accepts its hot reload WebSocket only from its own origin.
+                    if (context.ProxyRequest.Headers.Contains(HeaderNames.Origin))
+                    {
+                        context.ProxyRequest.Headers.Remove(HeaderNames.Origin);
+                        context.ProxyRequest.Headers.Add(HeaderNames.Origin, devServerOrigin);
+                    }
+
+                    return ValueTask.CompletedTask;
+                }))
+                .AllowAnonymous()
+                .ExcludeFromDescription();
             return;
         }
 
