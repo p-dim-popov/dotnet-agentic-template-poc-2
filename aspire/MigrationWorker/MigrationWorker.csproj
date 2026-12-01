@@ -2,7 +2,9 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <!-- The worker migrates the cloud host's modules, so it references the same projects. -->
     <ProjectReference Include="../../modules/Domain/Catalog/Catalog/Catalog/Catalog.csproj" />
     <ProjectReference Include="../../modules/Domain/Catalog/CatalogInventory/CatalogInventory/CatalogInventory.csproj" />
+    <ProjectReference Include="../../modules/Domain/Orders/Orders/Orders.csproj" />
   </ItemGroup>
 </Project>

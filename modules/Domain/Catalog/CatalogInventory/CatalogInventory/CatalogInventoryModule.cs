@@ -10,7 +10,11 @@ namespace CatalogInventory;
 
 internal sealed class CatalogInventoryModule : IModule
 {
-    public void Register(IHostApplicationBuilder builder) => builder.AddModuleDbContext<CatalogInventoryDbContext>();
+    public void Register(IHostApplicationBuilder builder)
+    {
+        builder.AddModuleDbContext<CatalogInventoryDbContext>();
+        builder.AddDemoData<CatalogInventoryDemoData>();
+    }
 
     public void MapEndpoints(IEndpointRouteBuilder app)
     {

@@ -16,10 +16,20 @@ public static class PersistenceExtensions
     {
         var connectionString = builder.Configuration.ModuleConnectionString(typeof(TContext));
 
-        builder.Services.AddDbContext<TContext>(options => options.UseModuleDatabase(typeof(TContext), connectionString));
+        // Wolverine reads the options often, so they are a singleton.
+        builder.Services.AddDbContext<TContext>(
+            options => options.UseModuleDatabase(typeof(TContext), connectionString),
+            optionsLifetime: ServiceLifetime.Singleton);
         builder.Services.AddSingleton(new ModuleContext(typeof(TContext)));
-        builder.Services.TryAddModuleMigrator();
 
+        return builder;
+    }
+
+    /// <summary>Registers demo data that the migration worker writes in development.</summary>
+    public static IHostApplicationBuilder AddDemoData<TDemoData>(this IHostApplicationBuilder builder)
+        where TDemoData : class, IDemoData
+    {
+        builder.Services.AddScoped<IDemoData, TDemoData>();
         return builder;
     }
 
@@ -34,14 +44,6 @@ public static class PersistenceExtensions
             .UseNpgsql(connectionString, npgsql => npgsql
                 .MigrationsHistoryTable(ModuleSchema.HistoryTable, ModuleSchema.Of(contextType)))
             .UseSnakeCaseNamingConvention();
-
-    private static void TryAddModuleMigrator(this IServiceCollection services)
-    {
-        if (services.All(service => service.ServiceType != typeof(ModuleMigrator)))
-        {
-            services.AddScoped<ModuleMigrator>();
-        }
-    }
 }
 
 /// <summary>One entry per registered module context.</summary>

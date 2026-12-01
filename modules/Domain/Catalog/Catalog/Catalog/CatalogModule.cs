@@ -10,7 +10,11 @@ namespace Catalog;
 
 internal sealed class CatalogModule : IModule
 {
-    public void Register(IHostApplicationBuilder builder) => builder.AddModuleDbContext<CatalogDbContext>();
+    public void Register(IHostApplicationBuilder builder)
+    {
+        builder.AddModuleDbContext<CatalogDbContext>();
+        builder.AddDemoData<CatalogDemoData>();
+    }
 
     public void MapEndpoints(IEndpointRouteBuilder app)
     {

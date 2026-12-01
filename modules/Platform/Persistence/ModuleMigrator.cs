@@ -10,7 +10,11 @@ namespace Platform.Persistence;
 /// Applies the migrations of every module in dependency order: an owner before its guests' hosts.
 /// </summary>
 public sealed class ModuleMigrator(
-    IServiceProvider services, IEnumerable<ModuleContext> contexts, ILogger<ModuleMigrator> logger)
+    IServiceProvider services,
+    IEnumerable<ModuleContext> contexts,
+    IEnumerable<IStoreMigration> stores,
+    IEnumerable<IDemoData> demoData,
+    ILogger<ModuleMigrator> logger)
 {
     public async Task MigrateAsync(CancellationToken cancellationToken = default)
     {
@@ -18,6 +22,24 @@ public sealed class ModuleMigrator(
         {
             logger.LogInformation("Applying migrations of {Context}", context.GetType().Name);
             await context.Database.MigrateAsync(cancellationToken);
+        }
+
+        foreach (var store in stores)
+        {
+            logger.LogInformation("Applying {Store}", store.GetType().Name);
+            await store.MigrateAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>Writes the demo data of every module, owners first.</summary>
+    public async Task SeedDemoDataAsync(CancellationToken cancellationToken = default)
+    {
+        var order = InDependencyOrder().Select(context => ModuleSchema.Of(context.GetType())).ToList();
+
+        foreach (var seeder in demoData.OrderBy(seeder => order.IndexOf(ModuleSchema.Of(seeder.GetType().Assembly))))
+        {
+            logger.LogInformation("Seeding {DemoData}", seeder.GetType().Name);
+            await seeder.SeedAsync(cancellationToken);
         }
     }
 

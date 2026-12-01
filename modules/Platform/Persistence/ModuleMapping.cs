@@ -12,9 +12,10 @@ internal static class ModuleMapping
     /// Maps each entity that another module owns as a guest. An entity becomes part of a model
     /// when a navigation points at it, so the loop runs until no new guest shows up.
     /// </summary>
-    public static void MapGuests(ModelBuilder modelBuilder, Type hostContextType)
+    public static void MapGuests(ModelBuilder modelBuilder, Type? hostContextType)
     {
-        var hostModule = ModuleName.Of(hostContextType.Assembly);
+        // The read-only context has no module of its own, so every entity is a guest there.
+        var hostModule = hostContextType is null ? null : ModuleName.Of(hostContextType.Assembly);
         var mapped = new HashSet<Type>();
 
         while (true)

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Catalog/Catalog.csproj" />
+    <ProjectReference Include="../../../../Platform/Testing/Platform.Testing.csproj" />
+  </ItemGroup>
+</Project>

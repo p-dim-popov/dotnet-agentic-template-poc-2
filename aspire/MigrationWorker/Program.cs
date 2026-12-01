@@ -1,17 +1,22 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Platform.Kernel;
 using Platform.Persistence;
 
+// Applies every module's migrations in dependency order, then stops.
+// In the cloud stack this runs once per deploy, before any host instance starts.
 var builder = Host.CreateApplicationBuilder(args);
-
-foreach (var module in ModuleCatalog.Discover(typeof(Program).Assembly).Modules)
-{
-    module.Module.Register(builder);
-}
+builder.AddModules(typeof(Program).Assembly);
 
 using var host = builder.Build();
 
-// dotnet ef builds the host to read a module's model and stops before this line.
+// dotnet-ef builds the host to read a module's model and stops before this line.
 await using var scope = host.Services.CreateAsyncScope();
-await scope.ServiceProvider.GetRequiredService<ModuleMigrator>().MigrateAsync();
+var migrator = scope.ServiceProvider.GetRequiredService<ModuleMigrator>();
+await migrator.MigrateAsync();
+
+if (builder.Configuration.GetValue("DemoData", builder.Environment.IsDevelopment()))
+{
+    await migrator.SeedDemoDataAsync();
+}

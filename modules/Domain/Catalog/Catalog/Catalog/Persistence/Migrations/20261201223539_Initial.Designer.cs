@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Catalog.Persistence.Migrations;
 
 [DbContext(typeof(CatalogDbContext))]
-[Migration("20261201221752_Initial")]
-partial class _20261201221752_Initial
+[Migration("20261201223539_Initial")]
+partial class _20261201223539_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -30,7 +30,6 @@ partial class _20261201221752_Initial
         modelBuilder.Entity("Catalog.Domain.Product", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 

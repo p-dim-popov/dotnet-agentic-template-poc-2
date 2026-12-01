@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The infrastructure layer of a Level 3 module: the context, the Fluent API mapping, the repository. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Orders.Application/Orders.Application.csproj" />
+    <ProjectReference Include="../Orders.Domain/Orders.Domain.csproj" />
+    <!-- An order line links to Catalog's product: a guest entity. -->
+    <ProjectReference Include="../../Catalog/Catalog/Catalog/Catalog.csproj" />
+    <ProjectReference Include="../../../Platform/Persistence/Platform.Persistence.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Orders.Tests" />
+  </ItemGroup>
+</Project>

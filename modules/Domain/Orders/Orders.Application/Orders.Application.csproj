@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The application layer of a Level 3 module: one handler per use case. It does not reference EF Core. -->
+  <ItemGroup>
+    <ProjectReference Include="../Orders.Contracts/Orders.Contracts.csproj" />
+    <ProjectReference Include="../Orders.Domain/Orders.Domain.csproj" />
+    <ProjectReference Include="../../Catalog/CatalogInventory/CatalogInventory.Contracts/CatalogInventory.Contracts.csproj" />
+    <ProjectReference Include="../../../Platform/Messaging/Platform.Messaging.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Orders.Tests" />
+  </ItemGroup>
+</Project>

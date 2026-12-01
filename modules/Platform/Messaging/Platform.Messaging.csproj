@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="WolverineFx" />
+    <PackageReference Include="WolverineFx.EntityFrameworkCore" />
+    <PackageReference Include="WolverineFx.Postgresql" />
+    <PackageReference Include="WolverineFx.FluentValidation" />
+    <PackageReference Include="WolverineFx.RuntimeCompilation" />
+    <ProjectReference Include="../Kernel/Platform.Kernel.csproj" />
+    <ProjectReference Include="../Persistence/Platform.Persistence.csproj" />
+    <ProjectReference Include="../Scheduling/Platform.Scheduling.csproj" />
+  </ItemGroup>
+</Project>

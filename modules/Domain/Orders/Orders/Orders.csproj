@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The module's registration. The standard calls this project Api. It maps no endpoints, so it keeps the module's name. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Orders.Application/Orders.Application.csproj" />
+    <ProjectReference Include="../Orders.Infrastructure/Orders.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

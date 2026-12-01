@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The domain layer of a Level 3 module. It does not reference EF Core. -->
+  <ItemGroup>
+    <ProjectReference Include="../../../Platform/Kernel/Platform.Kernel.csproj" />
+    <ProjectReference Include="../../../Platform/Money/Platform.Money.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Only the module's own layers and tests may change an order. -->
+    <InternalsVisibleTo Include="Orders.Application" />
+    <InternalsVisibleTo Include="Orders.Infrastructure" />
+    <InternalsVisibleTo Include="Orders.Tests" />
+  </ItemGroup>
+</Project>

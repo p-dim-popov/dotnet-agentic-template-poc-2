@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Platform.Kernel;
 using Platform.Persistence;
 using Testcontainers.PostgreSql;
+using Wolverine;
 using Xunit;
 
 namespace Platform.Testing;
@@ -21,6 +22,9 @@ public abstract class ModuleTestHost : IAsyncLifetime
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImage).Build();
     private IHost? _host;
 
+    /// <summary>The running host. Use Wolverine's tracked sessions on it: <c>Host.InvokeMessageAndWaitAsync(...)</c>.</summary>
+    public IHost Host => _host!;
+
     public IServiceProvider Services => _host!.Services;
 
     public string ConnectionString => _postgres.GetConnectionString();
@@ -36,16 +40,17 @@ public abstract class ModuleTestHost : IAsyncLifetime
     {
         await _postgres.StartAsync();
 
-        var builder = Host.CreateApplicationBuilder();
+        var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
+        builder.Environment.EnvironmentName = Environments.Development;
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             [$"ConnectionStrings:{PersistenceExtensions.DefaultConnectionName}"] = ConnectionString,
         });
 
-        foreach (var module in ModuleCatalog.Discover(TestAssembly).Modules)
-        {
-            module.Module.Register(builder);
-        }
+        builder.AddModules(TestAssembly);
+
+        // One node, so no leader election: the host starts faster.
+        builder.Services.UseWolverineSoloMode();
 
         Configure(builder);
         _host = builder.Build();

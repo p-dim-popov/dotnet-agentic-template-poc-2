@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace CatalogInventory.Persistence.Migrations;
 
 [DbContext(typeof(CatalogInventoryDbContext))]
-[Migration("20261201221756_Initial")]
-partial class _20261201221756_Initial
+[Migration("20261201223543_Initial")]
+partial class _20261201223543_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -30,7 +30,6 @@ partial class _20261201221756_Initial
         modelBuilder.Entity("Catalog.Domain.Product", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -86,7 +85,6 @@ partial class _20261201221756_Initial
         modelBuilder.Entity("CatalogInventory.Domain.StockItem", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -112,6 +110,36 @@ partial class _20261201221756_Initial
                 b.ToTable("stock_items", "catalog_inventory");
             });
 
+        modelBuilder.Entity("CatalogInventory.Domain.StockReservation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("OrderId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("order_id");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("integer")
+                    .HasColumnName("quantity");
+
+                b.Property<Guid>("StockItemId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("stock_item_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_stock_reservation");
+
+                b.HasIndex("OrderId")
+                    .HasDatabaseName("ix_stock_reservation_order_id");
+
+                b.HasIndex("StockItemId")
+                    .HasDatabaseName("ix_stock_reservation_stock_item_id");
+
+                b.ToTable("stock_reservation", "catalog_inventory");
+            });
+
         modelBuilder.Entity("CatalogInventory.Domain.StockItem", b =>
             {
                 b.HasOne("Catalog.Domain.Product", "Product")
@@ -122,6 +150,21 @@ partial class _20261201221756_Initial
                     .HasConstraintName("fk_stock_items_products_product_id");
 
                 b.Navigation("Product");
+            });
+
+        modelBuilder.Entity("CatalogInventory.Domain.StockReservation", b =>
+            {
+                b.HasOne("CatalogInventory.Domain.StockItem", null)
+                    .WithMany("Reservations")
+                    .HasForeignKey("StockItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_reservation_stock_items_stock_item_id");
+            });
+
+        modelBuilder.Entity("CatalogInventory.Domain.StockItem", b =>
+            {
+                b.Navigation("Reservations");
             });
 #pragma warning restore 612, 618
     }
