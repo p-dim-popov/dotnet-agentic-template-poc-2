@@ -33,10 +33,9 @@ internal static class SessionSetup
 
         foreach (var app in apps)
         {
-            var schemes = new SessionSchemes(app);
             var slug = app.ToLowerInvariant();
 
-            authentication.AddCookie(schemes.Cookie, options =>
+            authentication.AddCookie(SessionSchemes.Cookie(app), options =>
             {
                 options.Cookie.Name = $"__Host-{slug}";
                 options.Cookie.HttpOnly = true;
@@ -51,15 +50,16 @@ internal static class SessionSetup
                 options.Events.OnRedirectToAccessDenied = context => Status(context.Response, StatusCodes.Status403Forbidden);
             });
 
-            authentication.AddOpenIdConnect(schemes.OpenIdConnect, options =>
+            authentication.AddOpenIdConnect(SessionSchemes.OpenIdConnect(app), options =>
             {
                 options.Authority = settings["Authority"];
                 options.ClientId = settings[$"Clients:{app}:ClientId"] ?? slug;
                 options.ClientSecret = settings[$"Clients:{app}:ClientSecret"];
                 options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
 
-                options.SignInScheme = schemes.Cookie;
+                options.SignInScheme = SessionSchemes.Cookie(app);
                 options.ResponseType = "code";
+                options.ResponseMode = "query";
                 options.MapInboundClaims = false;
                 options.GetClaimsFromUserInfoEndpoint = false;
                 options.Scope.Clear();

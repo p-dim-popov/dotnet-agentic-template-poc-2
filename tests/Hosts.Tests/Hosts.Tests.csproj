@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <ProjectReference Include="../../hosts/Cloud/Cloud.csproj" />
+    <ProjectReference Include="../../hosts/SelfHosted.Storefront/SelfHosted.Storefront.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The same realm file that development uses. -->
+    <None Include="../../aspire/AppHost/keycloak/app-realm.json" Link="app-realm.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

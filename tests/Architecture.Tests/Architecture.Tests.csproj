@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
+    <!-- Every host. A new host, module or app needs no edit here. -->
+    <ProjectReference Include="../../hosts/**/*.csproj" />
+  </ItemGroup>
+</Project>

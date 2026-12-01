@@ -1,4 +1,3 @@
-using Integration.Identity.Contracts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -14,11 +13,7 @@ internal sealed class LogoutEndpoint : IEndpoint
         .MapPost("/logout", Handle)
         .RequireAuthorization();
 
-    private static SignOutHttpResult Handle()
-    {
-        var schemes = new SessionSchemes(StorefrontModule.App);
-
-        return TypedResults.SignOut(
-            new AuthenticationProperties { RedirectUri = "/" }, [schemes.Cookie, schemes.OpenIdConnect]);
-    }
+    private static SignOutHttpResult Handle() => TypedResults.SignOut(
+        new AuthenticationProperties { RedirectUri = "/" },
+        [SessionSchemes.Cookie(StorefrontModule.App), SessionSchemes.OpenIdConnect(StorefrontModule.App)]);
 }

@@ -5,9 +5,6 @@
     <ProjectReference Include="../../Platform/Http/Platform.Http.csproj" />
     <ProjectReference Include="../../Platform/Messaging/Platform.Messaging.csproj" />
     <ProjectReference Include="../../Platform/Persistence/Platform.Persistence.csproj" />
-    <!-- The app signs in through Integration.Identity. Referencing the module puts it in every host that ships this app. -->
-    <ProjectReference Include="../../Integration/Identity/Integration.Identity.Contracts/Integration.Identity.Contracts.csproj" />
-    <ProjectReference Include="../../Integration/Identity/Integration.Identity/Integration.Identity.csproj" />
     <!-- Contracts to send commands. Main projects to read public entities. -->
     <ProjectReference Include="../../Domain/StorefrontUsers/StorefrontUsers.Contracts/StorefrontUsers.Contracts.csproj" />
     <ProjectReference Include="../../Domain/StorefrontUsers/StorefrontUsers/StorefrontUsers.csproj" />

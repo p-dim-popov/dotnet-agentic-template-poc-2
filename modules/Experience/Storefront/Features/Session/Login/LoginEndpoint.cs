@@ -1,4 +1,3 @@
-using Integration.Identity.Contracts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -16,7 +15,7 @@ internal sealed class LoginEndpoint : IEndpoint
 
     private static ChallengeHttpResult Handle(string? returnUrl) => TypedResults.Challenge(
         new AuthenticationProperties { RedirectUri = LocalPathOrRoot(returnUrl) },
-        [new SessionSchemes(StorefrontModule.App).OpenIdConnect]);
+        [SessionSchemes.OpenIdConnect(StorefrontModule.App)]);
 
     /// <summary>The return address must be a local path. Anything else is dropped.</summary>
     private static string LocalPathOrRoot(string? returnUrl) =>

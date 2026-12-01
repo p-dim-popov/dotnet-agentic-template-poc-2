@@ -15,6 +15,6 @@ app.Run();
 
 namespace SelfHosted.Storefront
 {
-    /// <summary>The self-hosted Storefront host. Visible to the host tests.</summary>
-    public partial class Program;
+    /// <summary>Names this host's assembly for the host tests.</summary>
+    public sealed class SelfHostedStorefrontHost;
 }

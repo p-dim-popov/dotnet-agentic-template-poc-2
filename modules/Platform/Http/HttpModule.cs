@@ -24,7 +24,7 @@ internal sealed class HttpModule : IModule
         builder.Services.AddSingleton<AppHostnames>();
 
         // Expected failures and validation errors come back as ProblemDetails.
-        builder.Services.AddProblemDetails();
+        builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = Problems.UseJsonFieldNames);
         builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 
         // Endpoints are closed by default. A public endpoint says so with AllowAnonymous.

@@ -8,5 +8,8 @@ var app = builder.Build();
 app.MapModules();
 app.Run();
 
-/// <summary>The cloud host. Visible to the host tests.</summary>
-public partial class Program;
+namespace Cloud
+{
+    /// <summary>Names this host's assembly for the host tests.</summary>
+    public sealed class CloudHost;
+}

@@ -53,9 +53,11 @@ internal static class ModuleMapping
                 ? ModuleSchema.SnakeCase(setName)
                 : metadata.GetTableName()!;
 
-        var schema = metadata.GetSchemaConfigurationSource() is null or ConfigurationSource.Convention
-            ? ModuleSchema.Of(ownerContextType)
-            : metadata.GetSchema();
+        // A configuration class that names the table without a schema means the owner's schema.
+        var schema = metadata.GetSchemaConfigurationSource() is ConfigurationSource.Explicit or ConfigurationSource.DataAnnotation
+            && builder.Metadata.FindAnnotation(RelationalAnnotationNames.Schema)?.Value is string configured
+                ? configured
+                : ModuleSchema.Of(ownerContextType);
 
         builder.ToTable(tableName, schema, table =>
         {

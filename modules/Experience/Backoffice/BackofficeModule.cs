@@ -22,7 +22,7 @@ internal sealed class BackofficeModule : IModule
 
         // Permissions are resolved from the user's roles on each request, so a role change applies at once.
         builder.Services.Configure<CookieAuthenticationOptions>(
-            App, options => options.Events.OnValidatePrincipal = PermissionLoader.LoadAsync);
+            SessionSchemes.Cookie(App), options => options.Events.OnValidatePrincipal = PermissionLoader.LoadAsync);
     }
 
     public void MapEndpoints(IEndpointRouteBuilder app) => app.MapEndpoints(typeof(BackofficeModule).Assembly);
