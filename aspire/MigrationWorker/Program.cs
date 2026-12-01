@@ -7,7 +7,8 @@ using Platform.Persistence;
 // Applies every module's migrations in dependency order, then stops.
 // In the cloud stack this runs once per deploy, before any host instance starts.
 var builder = Host.CreateApplicationBuilder(args);
-builder.AddModules(typeof(Cloud.CloudHost).Assembly);
+// The worker references the cloud host and nothing else, so its own references are exactly that host's modules.
+builder.AddModules(System.Reflection.Assembly.GetExecutingAssembly());
 
 using var host = builder.Build();
 

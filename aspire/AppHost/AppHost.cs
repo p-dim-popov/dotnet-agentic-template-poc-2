@@ -6,7 +6,8 @@ var builder = DistributedApplication.CreateBuilder(args);
 var stack = builder.Configuration["Stack"] ?? "cloud";
 var environment = builder.Environment.EnvironmentName;
 
-builder.AddDockerComposeEnvironment(stack).WithDashboard(false);
+// The Aspire dashboard is off in a deployed stack, because it would publish a port with no sign-in.
+builder.AddDockerComposeEnvironment($"{stack}-stack").WithDashboard(false);
 
 var postgres = builder.AddPostgres("postgres")
     .WithImageTag("18")
@@ -25,11 +26,20 @@ var keycloak = builder.AddKeycloak("keycloak")
     .WithEnvironment("BACKOFFICE_CLIENT_SECRET", backofficeSecret)
     .WithEnvironment("STOREFRONT_CLIENT_SECRET", storefrontSecret);
 
+// Demo data in a deployed stack is for trials only. In development the migration worker always writes it.
+var demoData = builder.AddParameter("demo-data", "false");
+
 if (builder.ExecutionContext.IsPublishMode)
 {
     // A deployed Keycloak keeps its data. In development it starts from the realm file every time, because
     // the realm holds each app's address and Aspire allocates a new port on every start.
-    keycloak.WithDataVolume($"{stack}-keycloak");
+    // The reverse proxy in front serves Keycloak on auth.<base domain>. The hosts reach it inside the stack.
+    keycloak
+        .WithDataVolume($"{stack}-keycloak")
+        .WithEnvironment("KC_HOSTNAME", ReferenceExpression.Create($"https://auth.{baseDomain}"))
+        .WithEnvironment("KC_HOSTNAME_BACKCHANNEL_DYNAMIC", "true")
+        .WithEnvironment("KC_HTTP_ENABLED", "true")
+        .WithEnvironment("KC_PROXY_HEADERS", "xforwarded");
 }
 
 if (stack == "selfhosted")
@@ -40,6 +50,7 @@ if (stack == "selfhosted")
             "storefront", "../../hosts/SelfHosted.Storefront/SelfHosted.Storefront.csproj", options => options.ExcludeLaunchProfile = true)
         .WithReference(database, "Default")
         .WithEnvironment("Identity__Clients__Storefront__ClientSecret", storefrontSecret)
+        .WithEnvironment("DemoData", demoData)
         .WaitFor(database)
         .WaitFor(keycloak);
 
@@ -54,6 +65,11 @@ var migrations = builder
     .WithReference(database, "Default")
     .WithEnvironment("DOTNET_ENVIRONMENT", environment)
     .WaitFor(database);
+
+if (builder.ExecutionContext.IsPublishMode)
+{
+    migrations.WithEnvironment("DemoData", demoData);
+}
 
 var cloud = builder
     .AddDotnetProject("cloud", "../../hosts/Cloud/Cloud.csproj", options => options.ExcludeLaunchProfile = true)
@@ -110,6 +126,11 @@ void ConfigureHost(IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource>
     if (builder.ExecutionContext.IsRunMode)
     {
         host.WithHttpsEndpoint();
+    }
+    else
+    {
+        // Deployed: plain HTTP inside the stack. The reverse proxy in front handles TLS and domains.
+        host.WithHttpEndpoint().WithEnvironment("Identity__RequireHttpsMetadata", "false");
     }
 
     foreach (var app in new[] { "backoffice", "storefront" })

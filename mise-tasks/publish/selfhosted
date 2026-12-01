@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Generate the Compose files of the selfhosted stack into deploy/selfhosted"
+set -euo pipefail
+
+aspire publish --apphost aspire/AppHost/AppHost.csproj --output-path deploy/selfhosted --non-interactive --nologo -- --Stack=selfhosted

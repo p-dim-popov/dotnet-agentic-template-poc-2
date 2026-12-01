@@ -55,7 +55,9 @@ internal static class SessionSetup
                 options.Authority = settings["Authority"];
                 options.ClientId = settings[$"Clients:{app}:ClientId"] ?? slug;
                 options.ClientSecret = settings[$"Clients:{app}:ClientSecret"];
-                options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+
+                // A deployed stack may reach the provider over the internal network. It then says so in configuration.
+                options.RequireHttpsMetadata = settings.GetValue("RequireHttpsMetadata", !builder.Environment.IsDevelopment());
 
                 options.SignInScheme = SessionSchemes.Cookie(app);
                 options.ResponseType = "code";

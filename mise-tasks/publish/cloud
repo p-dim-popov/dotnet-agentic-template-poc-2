@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Generate the Compose files of the cloud stack into deploy/cloud"
+set -euo pipefail
+
+aspire publish --apphost aspire/AppHost/AppHost.csproj --output-path deploy/cloud --non-interactive --nologo -- --Stack=cloud
