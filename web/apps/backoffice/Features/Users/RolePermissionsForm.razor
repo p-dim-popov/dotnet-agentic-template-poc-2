@@ -1,0 +1,87 @@
+@* One role with a checkbox per permission. *@
+@implements IDisposable
+@inject UsersData Data
+
+<li class="card" data-testid="role-row" data-role="@Role.Name">
+    <EditForm Model="_model" OnValidSubmit="Submit">
+        <DataAnnotationsValidator />
+
+        <p class="card-title"><strong>@Role.Name</strong></p>
+
+        <fieldset disabled="@(!CanManage)">
+            <legend>Permissions</legend>
+            @foreach (var permission in AvailablePermissions)
+            {
+                <label class="check">
+                    <input type="checkbox" checked="@_model.Permissions.Contains(permission)" data-permission="@permission"
+                           @onchange="change => Toggle(permission, change.Value is true)" />
+                    @permission
+                </label>
+            }
+        </fieldset>
+
+        @if (CanManage)
+        {
+            <button type="submit" disabled="@_mutation.CurrentState.IsRunning" data-testid="save-permissions">Save permissions</button>
+        }
+
+        @if (_mutation.CurrentState.IsSuccess)
+        {
+            <span class="success" role="status" data-testid="permissions-saved">Saved</span>
+        }
+
+        <ValidationSummary />
+        <ApiError Error="_mutation.CurrentState.Error" />
+    </EditForm>
+</li>
+
+@code {
+    private RolePermissionsModel _model = new();
+    private HashSet<string>? _saved;
+    private IMutation<RolePermissions, Unit> _mutation = default!;
+    private IDisposable? _subscription;
+
+    [CascadingParameter] public required SignedInUser User { get; set; }
+
+    [Parameter, EditorRequired] public required RoleListItem Role { get; set; }
+
+    [Parameter, EditorRequired] public required IReadOnlyList<string> AvailablePermissions { get; set; }
+
+    private bool CanManage => User.Can(Permissions.UsersManage);
+
+    protected override void OnInitialized()
+    {
+        _mutation = Data.SetRolePermissions();
+        _subscription = _mutation.State.Subscribe(_ => InvokeAsync(StateHasChanged));
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Take the backend's permissions when they changed there. Ticks the user has not saved yet survive a refetch.
+        var saved = (Role.Permissions ?? []).ToHashSet(StringComparer.Ordinal);
+        if (_saved is null || !_saved.SetEquals(saved))
+        {
+            _saved = saved;
+            _model = new RolePermissionsModel { Permissions = [.. saved] };
+        }
+    }
+
+    private void Toggle(string permission, bool isChecked)
+    {
+        _model.Permissions.Remove(permission);
+        if (isChecked)
+        {
+            _model.Permissions.Add(permission);
+        }
+    }
+
+    private void Submit() => _mutation.Execute(new RolePermissions(
+        Role.Id ?? Guid.Empty,
+        new SetRolePermissionsRequest { Permissions = [.. _model.Permissions] }));
+
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _mutation.Dispose();
+    }
+}

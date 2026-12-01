@@ -1,0 +1,93 @@
+@* One user with a checkbox per role. *@
+@implements IDisposable
+@inject UsersData Data
+
+<li class="card" data-testid="user-row" data-email="@Account.Email">
+    <EditForm Model="_model" OnValidSubmit="Submit">
+        <DataAnnotationsValidator />
+
+        <p class="card-title">
+            <strong>@Account.DisplayName</strong>
+            <span class="muted">@Account.Email</span>
+        </p>
+
+        <fieldset disabled="@(!CanManage)">
+            <legend>Roles</legend>
+            @foreach (var role in Roles)
+            {
+                var roleId = role.Id ?? Guid.Empty;
+
+                <label class="check">
+                    <input type="checkbox" checked="@_model.RoleIds.Contains(roleId)" data-role="@role.Name"
+                           @onchange="change => Toggle(roleId, change.Value is true)" />
+                    @role.Name
+                </label>
+            }
+        </fieldset>
+
+        @if (CanManage)
+        {
+            <button type="submit" disabled="@_mutation.CurrentState.IsRunning" data-testid="save-roles">Save roles</button>
+        }
+
+        @if (_mutation.CurrentState.IsSuccess)
+        {
+            <span class="success" role="status" data-testid="roles-saved">Saved</span>
+        }
+
+        <ValidationSummary />
+        <ApiError Error="_mutation.CurrentState.Error" />
+    </EditForm>
+</li>
+
+@code {
+    private AssignRolesModel _model = new();
+    private HashSet<Guid>? _saved;
+    private IMutation<RoleAssignment, Unit> _mutation = default!;
+    private IDisposable? _subscription;
+
+    [CascadingParameter] public required SignedInUser User { get; set; }
+
+    // Named Account because User is the signed-in user in every component.
+    [Parameter, EditorRequired] public required UserListResponse Account { get; set; }
+
+    [Parameter, EditorRequired] public required IReadOnlyList<RoleListItem> Roles { get; set; }
+
+    private bool CanManage => User.Can(Permissions.UsersManage);
+
+    protected override void OnInitialized()
+    {
+        _mutation = Data.AssignRoles();
+        _subscription = _mutation.State.Subscribe(_ => InvokeAsync(StateHasChanged));
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Take the backend's roles when they changed there. Ticks the user has not saved yet survive a refetch.
+        var saved = (Account.RoleIds ?? []).OfType<Guid>().ToHashSet();
+        if (_saved is null || !_saved.SetEquals(saved))
+        {
+            _saved = saved;
+            _model = new AssignRolesModel { RoleIds = [.. saved] };
+        }
+    }
+
+    private void Toggle(Guid roleId, bool isChecked)
+    {
+        _model.RoleIds.Remove(roleId);
+        if (isChecked)
+        {
+            _model.RoleIds.Add(roleId);
+        }
+    }
+
+    private void Submit() => _mutation.Execute(new RoleAssignment(
+        Account.Id ?? Guid.Empty,
+        new AssignRolesRequest { RoleIds = [.. _model.RoleIds] }));
+
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _mutation.Dispose();
+    }
+}

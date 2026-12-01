@@ -1,0 +1,2 @@
+# Kiota writes a run log next to the generated client. It differs between runs, so it is not committed.
+Client/.kiota.log

@@ -12,7 +12,7 @@ DOTNET_ROLL_FORWARD=Major kiota generate \
   --output web/apps/backoffice/Client \
   --class-name BackofficeApi \
   --namespace-name Backoffice.Web.Client \
-  --exclude-backing-store \
+  --exclude-backward-compatible \
   --clean-output \
   --log-level Warning
 

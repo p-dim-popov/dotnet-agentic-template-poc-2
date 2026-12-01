@@ -1,0 +1,125 @@
+@page "/orders/{OrderId:guid}"
+@implements IDisposable
+@inject OrdersData Data
+
+<PageTitle>Order · Backoffice</PageTitle>
+
+<p><a href="@OrdersPage.PageUri">← All orders</a></p>
+
+<h1>Order</h1>
+
+@if (!User.Can(Permissions.OrdersRead))
+{
+    <p data-testid="no-access">You do not have access to orders.</p>
+}
+else
+{
+    <Transition Query="Data.OrderDetails">
+        <Content Context="order">
+            <dl class="facts">
+                <dt>Status</dt>
+                <dd data-testid="order-status">@order.Status</dd>
+                <dt>Customer</dt>
+                <dd data-testid="order-customer">@order.Customer</dd>
+                <dt>Placed</dt>
+                <dd>@order.PlacedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</dd>
+                <dt>Total</dt>
+                <dd data-testid="order-total">@($"{order.Total:0.00} {order.Currency}")</dd>
+                @if (!string.IsNullOrEmpty(order.RejectionReason))
+                {
+                    <dt>Rejection reason</dt>
+                    <dd data-testid="order-rejection-reason">@order.RejectionReason</dd>
+                }
+            </dl>
+
+            <h2>Lines</h2>
+            <QuickGrid Items="(order.Lines ?? []).AsQueryable()" Class="grid" Theme="plain">
+                <TemplateColumn Title="Product">
+                    <span data-testid="order-line">@context.Product</span>
+                </TemplateColumn>
+                <PropertyColumn Title="Quantity" Property="line => line.Quantity" Align="Align.End" />
+                <TemplateColumn Title="Unit price" Align="Align.End">
+                    @($"{context.UnitPrice:0.00} {order.Currency}")
+                </TemplateColumn>
+            </QuickGrid>
+
+            @* The buttons stay visible in every status. The backend decides, and its answer is shown below. *@
+            <div class="actions">
+                @if (User.Can(Permissions.OrdersShip))
+                {
+                    <button type="button" class="primary" disabled="@Busy" data-testid="ship-order" @onclick="() => _ship.Execute(OrderId)">Ship</button>
+                }
+                @if (User.Can(Permissions.OrdersCancel))
+                {
+                    <button type="button" disabled="@Busy" data-testid="cancel-order" @onclick="() => _cancel.Execute(OrderId)">Cancel</button>
+                }
+            </div>
+
+            <ApiError Error="_refused" />
+        </Content>
+        <Loading>
+            <p class="muted">Loading the order…</p>
+        </Loading>
+        <Failure Context="error">
+            <ApiError Error="error" TestId="load-error" />
+        </Failure>
+    </Transition>
+}
+
+@code {
+    private IMutation<Guid, Unit> _ship = default!;
+    private IMutation<Guid, Unit> _cancel = default!;
+    private IDisposable? _shipSubscription;
+    private IDisposable? _cancelSubscription;
+    private Exception? _refused;
+    private Guid? _shownOrderId;
+
+    [CascadingParameter] public required SignedInUser User { get; set; }
+
+    [Parameter] public Guid OrderId { get; set; }
+
+    private bool Busy => _ship.CurrentState.IsRunning || _cancel.CurrentState.IsRunning;
+
+    protected override void OnInitialized()
+    {
+        _ship = Data.ShipOrder();
+        _cancel = Data.CancelOrder();
+        _shipSubscription = _ship.State.Subscribe(OnActionState);
+        _cancelSubscription = _cancel.State.Subscribe(OnActionState);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (OrderId == _shownOrderId)
+        {
+            return;
+        }
+
+        _shownOrderId = OrderId;
+        _refused = null;
+
+        if (User.Can(Permissions.OrdersRead))
+        {
+            Data.OrderDetails.SetArgs(OrderId);
+        }
+    }
+
+    // Ship and Cancel share one message: the answer to the button pressed last.
+    private void OnActionState(MutationState<Unit> state) => InvokeAsync(() =>
+    {
+        if (!state.IsIdle)
+        {
+            _refused = state.Error;
+        }
+
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        _shipSubscription?.Dispose();
+        _cancelSubscription?.Dispose();
+        _ship.Dispose();
+        _cancel.Dispose();
+    }
+}

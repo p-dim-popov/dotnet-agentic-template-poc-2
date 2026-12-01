@@ -1,0 +1,44 @@
+@* One row's "Change price" form. The currency stays the product's own. *@
+@implements IDisposable
+@inject CatalogData Catalog
+
+<EditForm Model="_model" OnValidSubmit="Submit" class="inline-form">
+    <DataAnnotationsValidator />
+    <InputNumber @bind-Value="_model.Price" aria-label="@($"New price of {Product.Sku} in {Product.Currency}")"
+                 data-testid="change-price-input" data-sku="@Product.Sku" />
+    <button type="submit" disabled="@_mutation.CurrentState.IsRunning" data-testid="change-price" data-sku="@Product.Sku">Change price</button>
+    <ValidationMessage For="() => _model.Price" />
+    <ApiError Error="_mutation.CurrentState.Error" />
+</EditForm>
+
+@code {
+    private ChangePriceModel _model = new();
+    private IMutation<PriceChange, Unit> _mutation = default!;
+    private IDisposable? _subscription;
+
+    [Parameter, EditorRequired] public required ProductListResponse Product { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _mutation = Catalog.ChangePrice();
+        _subscription = _mutation.State.Subscribe(state => InvokeAsync(() =>
+        {
+            if (state.IsSuccess)
+            {
+                _model = new();
+            }
+
+            StateHasChanged();
+        }));
+    }
+
+    private void Submit() => _mutation.Execute(new PriceChange(
+        Product.Id ?? Guid.Empty,
+        new ChangeProductPriceRequest { Price = _model.Price, Currency = Product.Currency }));
+
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _mutation.Dispose();
+    }
+}

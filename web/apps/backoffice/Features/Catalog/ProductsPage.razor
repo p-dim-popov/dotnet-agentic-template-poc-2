@@ -1,0 +1,77 @@
+@page "/"
+@inject CatalogData Catalog
+
+<PageTitle>Products · Backoffice</PageTitle>
+
+<h1>Products</h1>
+
+@if (!User.Can(Permissions.CatalogRead))
+{
+    <p data-testid="no-access">You do not have access to products.</p>
+}
+else
+{
+    <Transition Query="Catalog.Products">
+        <Content Context="products">
+            <QuickGrid Items="products.AsQueryable()" ItemKey="product => product.Id ?? Guid.Empty" Class="grid" Theme="plain">
+                <TemplateColumn Title="SKU" SortBy="GridSort<ProductListResponse>.ByAscending(product => product.Sku)">
+                    @* QuickGrid gives no hook for attributes on its row element, so the row marker sits in the first cell. *@
+                    <span data-testid="product-row" data-sku="@context.Sku">@context.Sku</span>
+                </TemplateColumn>
+                <PropertyColumn Title="Name" Property="product => product.Name" Sortable="true" />
+                <TemplateColumn Title="Price" Align="Align.End" SortBy="GridSort<ProductListResponse>.ByAscending(product => product.Price)">
+                    <span data-testid="product-price" data-sku="@context.Sku">@($"{context.Price:0.00} {context.Currency}")</span>
+                </TemplateColumn>
+                <TemplateColumn Title="On hand" Align="Align.End">
+                    <span data-testid="product-on-hand" data-sku="@context.Sku">@context.OnHand</span>
+                </TemplateColumn>
+                <TemplateColumn Title="Reserved" Align="Align.End">
+                    <span data-testid="product-reserved" data-sku="@context.Sku">@context.Reserved</span>
+                </TemplateColumn>
+                <TemplateColumn Title="Available">
+                    <span data-testid="product-available" data-sku="@context.Sku">@(context.IsAvailable == true ? "Yes" : "No")</span>
+                </TemplateColumn>
+                @if (User.Can(Permissions.CatalogManage))
+                {
+                    <TemplateColumn Title="Change price">
+                        <ChangePriceForm Product="context" />
+                    </TemplateColumn>
+                }
+                @if (User.Can(Permissions.InventoryReceive))
+                {
+                    <TemplateColumn Title="Receive stock">
+                        <ReceiveStockForm Product="context" />
+                    </TemplateColumn>
+                }
+            </QuickGrid>
+
+            @if (products.Count == 0)
+            {
+                <p class="muted">There are no products yet.</p>
+            }
+        </Content>
+        <Loading>
+            <p class="muted">Loading products…</p>
+        </Loading>
+        <Failure Context="error">
+            <ApiError Error="error" TestId="load-error" />
+        </Failure>
+    </Transition>
+
+    @if (User.Can(Permissions.CatalogManage))
+    {
+        <NewProductForm />
+    }
+}
+
+@code {
+    [CascadingParameter] public required SignedInUser User { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (User.Can(Permissions.CatalogRead))
+        {
+            Catalog.Products.SetArgs(Unit.Default);
+        }
+    }
+}

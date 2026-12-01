@@ -1,0 +1,59 @@
+@page "/orders"
+@inject OrdersData Data
+
+<PageTitle>Orders · Backoffice</PageTitle>
+
+<h1>Orders</h1>
+
+@if (!User.Can(Permissions.OrdersRead))
+{
+    <p data-testid="no-access">You do not have access to orders.</p>
+}
+else
+{
+    <Transition Query="Data.Orders">
+        <Content Context="orders">
+            <QuickGrid Items="orders.AsQueryable()" ItemKey="order => order.Id ?? Guid.Empty" Class="grid" Theme="plain">
+                <TemplateColumn Title="Placed" SortBy="GridSort<OrderListResponse>.ByAscending(order => order.PlacedAt)"
+                                IsDefaultSortColumn="true" InitialSortDirection="SortDirection.Descending">
+                    @* QuickGrid gives no hook for attributes on its row element, so the row marker sits in the first cell. *@
+                    <span data-testid="order-row" data-status="@context.Status" data-order-id="@context.Id">
+                        @context.PlacedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+                    </span>
+                </TemplateColumn>
+                <PropertyColumn Title="Status" Property="order => order.Status" Sortable="true" />
+                <PropertyColumn Title="Units" Property="order => order.Units" Align="Align.End" />
+                <TemplateColumn Title="Total" Align="Align.End">
+                    @($"{context.Total:0.00} {context.Currency}")
+                </TemplateColumn>
+                <TemplateColumn>
+                    <a href="@OrderDetailsPage.PageUri(context.Id ?? Guid.Empty)"
+                       data-testid="order-details-link" data-status="@context.Status" data-order-id="@context.Id">Details</a>
+                </TemplateColumn>
+            </QuickGrid>
+
+            @if (orders.Count == 0)
+            {
+                <p class="muted">There are no orders yet.</p>
+            }
+        </Content>
+        <Loading>
+            <p class="muted">Loading orders…</p>
+        </Loading>
+        <Failure Context="error">
+            <ApiError Error="error" TestId="load-error" />
+        </Failure>
+    </Transition>
+}
+
+@code {
+    [CascadingParameter] public required SignedInUser User { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (User.Can(Permissions.OrdersRead))
+        {
+            Data.Orders.SetArgs(Unit.Default);
+        }
+    }
+}

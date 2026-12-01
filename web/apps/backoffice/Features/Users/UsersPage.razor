@@ -1,0 +1,66 @@
+@page "/users"
+@inject UsersData Data
+
+<PageTitle>Users · Backoffice</PageTitle>
+
+<h1>Users</h1>
+
+@if (!User.Can(Permissions.UsersRead))
+{
+    <p data-testid="no-access">You do not have access to users.</p>
+}
+else
+{
+    <Transition Query="Data.Roles">
+        <Content Context="roleList">
+            <Transition Query="Data.Users">
+                <Content Context="users">
+                    <ul class="cards">
+                        @foreach (var user in users)
+                        {
+                            <UserRolesForm @key="user.Id" Account="user" Roles="roleList.Roles ?? []" />
+                        }
+                    </ul>
+                </Content>
+                <Loading>
+                    <p class="muted">Loading users…</p>
+                </Loading>
+                <Failure Context="error">
+                    <ApiError Error="error" TestId="load-error" />
+                </Failure>
+            </Transition>
+
+            <h2>Roles</h2>
+            <ul class="cards">
+                @foreach (var role in roleList.Roles ?? [])
+                {
+                    <RolePermissionsForm @key="role.Id" Role="role" AvailablePermissions="roleList.AvailablePermissions ?? []" />
+                }
+            </ul>
+
+            @if (User.Can(Permissions.UsersManage))
+            {
+                <NewRoleForm AvailablePermissions="roleList.AvailablePermissions ?? []" />
+            }
+        </Content>
+        <Loading>
+            <p class="muted">Loading roles…</p>
+        </Loading>
+        <Failure Context="error">
+            <ApiError Error="error" TestId="load-error" />
+        </Failure>
+    </Transition>
+}
+
+@code {
+    [CascadingParameter] public required SignedInUser User { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (User.Can(Permissions.UsersRead))
+        {
+            Data.Roles.SetArgs(Unit.Default);
+            Data.Users.SetArgs(Unit.Default);
+        }
+    }
+}

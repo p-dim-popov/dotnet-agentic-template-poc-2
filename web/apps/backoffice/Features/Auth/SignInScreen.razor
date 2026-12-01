@@ -1,0 +1,23 @@
+@* Shown instead of the app when the backend does not know the user. It never signs in by itself, so it cannot loop. *@
+@inject NavigationManager Navigation
+
+<main class="sign-in">
+    <h1>Backoffice</h1>
+
+    @if (Problem.IsSignedOut)
+    {
+        <p>Sign in to continue.</p>
+    }
+    else
+    {
+        <p class="error" role="alert" data-testid="sign-in-problem">The app could not ask who you are. @Problem.Title</p>
+    }
+
+    <button type="button" class="primary" data-testid="sign-in" @onclick="() => AuthNavigation.SignIn(Navigation)">Sign in</button>
+</main>
+
+@code {
+    [Parameter, EditorRequired] public required Exception Error { get; set; }
+
+    private ApiProblem Problem => ApiProblem.From(Error);
+}

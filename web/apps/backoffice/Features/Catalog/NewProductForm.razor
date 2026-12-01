@@ -1,0 +1,80 @@
+@implements IDisposable
+@inject CatalogData Catalog
+
+<section class="panel">
+    <h2>New product</h2>
+
+    <EditForm Model="_model" OnValidSubmit="Submit" class="stacked-form">
+        <DataAnnotationsValidator />
+
+        @* A message shows beside its input, so the button does not move when a message appears. *@
+        <div class="field">
+            <label for="new-product-sku">SKU</label>
+            <InputText id="new-product-sku" @bind-Value="_model.Sku" data-testid="new-product-sku" />
+            <span class="field-messages"><ValidationMessage For="() => _model.Sku" /></span>
+        </div>
+
+        <div class="field">
+            <label for="new-product-name">Name</label>
+            <InputText id="new-product-name" @bind-Value="_model.Name" data-testid="new-product-name" />
+            <span class="field-messages"><ValidationMessage For="() => _model.Name" /></span>
+        </div>
+
+        <div class="field">
+            <label for="new-product-price">Price</label>
+            <InputNumber id="new-product-price" @bind-Value="_model.Price" data-testid="new-product-price" />
+            <span class="field-messages"><ValidationMessage For="() => _model.Price" /></span>
+        </div>
+
+        <div class="field">
+            <label for="new-product-currency">Currency</label>
+            <InputText id="new-product-currency" @bind-Value="_model.Currency" maxlength="3" data-testid="new-product-currency" />
+            <span class="field-messages"><ValidationMessage For="() => _model.Currency" /></span>
+        </div>
+
+        <button type="submit" class="primary" disabled="@_mutation.CurrentState.IsRunning" data-testid="create-product">Create product</button>
+
+        <ApiError Error="_mutation.CurrentState.Error" />
+
+        @if (_mutation.CurrentState.IsSuccess)
+        {
+            <p class="success" role="status" data-testid="product-created" data-sku="@_createdSku">Product @_createdSku was created.</p>
+        }
+    </EditForm>
+</section>
+
+@code {
+    private NewProductModel _model = new();
+    private string? _createdSku;
+    private IMutation<CreateProductRequest, CreateProductResponse> _mutation = default!;
+    private IDisposable? _subscription;
+
+    protected override void OnInitialized()
+    {
+        _mutation = Catalog.CreateProduct();
+        _subscription = _mutation.State.Subscribe(state => InvokeAsync(() =>
+        {
+            if (state.IsSuccess)
+            {
+                _createdSku = _model.Sku;
+                _model = new();
+            }
+
+            StateHasChanged();
+        }));
+    }
+
+    private void Submit() => _mutation.Execute(new CreateProductRequest
+    {
+        Sku = _model.Sku,
+        Name = _model.Name,
+        Price = _model.Price,
+        Currency = _model.Currency,
+    });
+
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _mutation.Dispose();
+    }
+}

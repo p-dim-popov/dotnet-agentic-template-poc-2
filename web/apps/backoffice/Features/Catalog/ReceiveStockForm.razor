@@ -1,0 +1,44 @@
+@* One row's "Receive stock" form. *@
+@implements IDisposable
+@inject CatalogData Catalog
+
+<EditForm Model="_model" OnValidSubmit="Submit" class="inline-form">
+    <DataAnnotationsValidator />
+    <InputNumber @bind-Value="_model.Quantity" aria-label="@($"Quantity of {Product.Sku} received")"
+                 data-testid="receive-stock-quantity" data-sku="@Product.Sku" />
+    <button type="submit" disabled="@_mutation.CurrentState.IsRunning" data-testid="receive-stock" data-sku="@Product.Sku">Receive stock</button>
+    <ValidationMessage For="() => _model.Quantity" />
+    <ApiError Error="_mutation.CurrentState.Error" />
+</EditForm>
+
+@code {
+    private ReceiveStockModel _model = new();
+    private IMutation<StockReceipt, Unit> _mutation = default!;
+    private IDisposable? _subscription;
+
+    [Parameter, EditorRequired] public required ProductListResponse Product { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _mutation = Catalog.ReceiveStock();
+        _subscription = _mutation.State.Subscribe(state => InvokeAsync(() =>
+        {
+            if (state.IsSuccess)
+            {
+                _model = new();
+            }
+
+            StateHasChanged();
+        }));
+    }
+
+    private void Submit() => _mutation.Execute(new StockReceipt(
+        Product.Id ?? Guid.Empty,
+        new ReceiveStockRequest { Quantity = _model.Quantity }));
+
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _mutation.Dispose();
+    }
+}

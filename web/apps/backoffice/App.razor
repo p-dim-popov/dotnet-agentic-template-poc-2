@@ -1,0 +1,25 @@
+@* The app asks who the user is once, on start. Nothing behind sign-in renders until the answer is there. *@
+@inject AuthData Auth
+
+<Transition Query="Auth.User">
+    <Content Context="user">
+        <CascadingValue Value="user">
+            <Router AppAssembly="typeof(App).Assembly" NotFoundPage="typeof(NotFoundPage)">
+                <Found Context="routeData">
+                    <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+                    <FocusOnNavigate RouteData="routeData" Selector="h1" />
+                </Found>
+            </Router>
+        </CascadingValue>
+    </Content>
+    <Loading>
+        <p class="app-loading">Loading…</p>
+    </Loading>
+    <Failure Context="error">
+        <SignInScreen Error="error" />
+    </Failure>
+</Transition>
+
+@code {
+    protected override void OnInitialized() => Auth.User.SetArgs(Unit.Default);
+}

@@ -1,0 +1,35 @@
+@inherits LayoutComponentBase
+@using Backoffice.Web.Features.Catalog
+@using Backoffice.Web.Features.Orders
+@using Backoffice.Web.Features.Users
+
+<header class="app-header">
+    <span class="app-name">Backoffice</span>
+
+    <nav>
+        @* A link is hidden when the user cannot read that area. The backend refuses the request anyway. *@
+        @if (User.Can(Permissions.CatalogRead))
+        {
+            <NavLink href="@ProductsPage.PageUri" Match="NavLinkMatch.All" data-testid="nav-products">Products</NavLink>
+        }
+        @if (User.Can(Permissions.OrdersRead))
+        {
+            <NavLink href="@OrdersPage.PageUri" data-testid="nav-orders">Orders</NavLink>
+        }
+        @if (User.Can(Permissions.UsersRead))
+        {
+            <NavLink href="@UsersPage.PageUri" data-testid="nav-users">Users</NavLink>
+        }
+    </nav>
+
+    <span class="user-name" data-testid="user-name" title="@User.Email">@User.Name</span>
+    <SignOutButton />
+</header>
+
+<main class="app-main">
+    @Body
+</main>
+
+@code {
+    [CascadingParameter] public required SignedInUser User { get; set; }
+}

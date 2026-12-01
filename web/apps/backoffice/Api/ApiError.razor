@@ -1,0 +1,27 @@
+@* Shows why an API call failed: the ProblemDetails title, and the messages per field when there are any. *@
+@if (Error is not null)
+{
+    var problem = ApiProblem.From(Error);
+
+    <div class="error" role="alert" data-testid="@TestId" data-code="@problem.Code">
+        <p>@problem.Title</p>
+        @if (problem.FieldErrors.Count > 0)
+        {
+            <ul>
+                @foreach (var field in problem.FieldErrors)
+                {
+                    @foreach (var message in field.Messages)
+                    {
+                        <li data-field="@field.Field">@message</li>
+                    }
+                }
+            </ul>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public Exception? Error { get; set; }
+
+    [Parameter] public string TestId { get; set; } = "form-error";
+}

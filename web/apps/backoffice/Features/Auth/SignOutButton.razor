@@ -1,0 +1,16 @@
+@* Sign-out is a real form post, so the browser follows the redirect to the identity provider. *@
+@inject AntiforgeryCookie Antiforgery
+
+<form method="post" action="@AuthNavigation.LogoutPath" class="sign-out">
+    <input type="hidden" name="@AuthNavigation.LogoutTokenField" value="@_token" />
+    <button type="submit" data-testid="sign-out">Sign out</button>
+</form>
+
+@code {
+    private string? _token;
+
+    // The backend renews the token cookie each time the user is fetched, so read it again when the user changes.
+    [CascadingParameter] public SignedInUser? User { get; set; }
+
+    protected override async Task OnParametersSetAsync() => _token = await Antiforgery.ReadAsync();
+}
