@@ -1,0 +1,22 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  MISE_ENV: ci
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # CI installs its tools from the same mise.toml as every developer.
+      - uses: jdx/mise-action@v2
+      - run: mise run build
+      - run: mise run test
+      - run: mise run web:check
+      # Fails when a committed OpenAPI document or generated client is stale.
+      - run: mise run api:check

@@ -6,9 +6,6 @@ node = "26"
 "dotnet:dotnet-ef" = "11.0.0"
 "dotnet:Microsoft.OpenApi.Kiota" = "1.39.0"
 
-[settings]
-experimental = true
-
 [tasks.dev]
 description = "Start everything through the Aspire AppHost"
 run = "dotnet run --project aspire/AppHost"

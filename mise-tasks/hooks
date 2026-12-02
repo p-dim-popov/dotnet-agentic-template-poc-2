@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Enable the repository's git hooks for this clone"
+set -euo pipefail
+
+git config core.hooksPath .githooks
+echo "Git hooks enabled: .githooks/pre-commit runs 'mise run precommit'."

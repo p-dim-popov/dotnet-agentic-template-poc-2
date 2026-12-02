@@ -6,26 +6,36 @@ The full standard is in `docs/standards.md`. This file states the rules you need
 ## Commands
 
 Run every command as a mise task. People, agents and CI use the same names.
+The Aspire CLI comes from mise, and the solution does not build without it. Run `dotnet` through `mise exec --` or a mise task.
 
 | Task | What it does |
 | --- | --- |
-| `mise run dev` | Starts PostgreSQL, Keycloak, the migration worker, the host and both frontends through the Aspire AppHost |
+| `mise run dev` | Starts PostgreSQL, Keycloak, the migration worker, the host, both frontend dev servers and the API client watcher through the Aspire AppHost |
 | `mise run build` | Builds the solution |
 | `mise run test` | Runs every test: module, architecture and host tests |
 | `mise run test:modules` | Runs module tests only |
 | `mise run test:arch` | Runs the architecture tests only. They take seconds. Run them after every structural change. |
 | `mise run api:generate` | Writes each app's OpenAPI document and regenerates both API clients |
 | `mise run api:check` | Fails when a committed OpenAPI document or client is stale |
-| `mise run web:check` | Typecheck and lint for the React app |
+| `mise run web:check` | Typecheck and lint for the React app, boundaries included |
 | `mise run db:migration:add <Module> <Name>` | Adds a migration to one module |
-| `mise run db:reset` | Drops the local database and rebuilds it from zero |
+| `mise run db:reset` | Drops the local database. The next `mise run dev` rebuilds it from zero. |
 | `mise run new:module <Name>` | Scaffolds a Level 1 Domain module that passes the checks |
 | `mise run new:feature <Module> <Name>` | Scaffolds a command slice: record, handler, validator, test |
-| `mise run publish:cloud` | Generates the Compose files of the cloud stack |
-| `mise run publish:selfhosted` | Generates the Compose files of the self-hosted stack |
+| `mise run publish:cloud` | Generates the Compose files of the cloud stack into `deploy/cloud` |
+| `mise run publish:selfhosted` | Generates the Compose files of the self-hosted stack into `deploy/selfhosted` |
+| `mise run smoke <cloud\|selfhosted>` | Publishes a stack, runs it with two host instances behind a TLS proxy, and drives it in a browser |
+| `mise run sln` | Rewrites `App.slnx` from the project files on disk. Run it after you add or remove a project. |
+| `mise run hooks` | Enables the pre-commit hook for this clone |
 
-Tests need Docker. Module tests start PostgreSQL in a container.
+Tests need Docker. Module tests start PostgreSQL in a container. Host tests also start Keycloak.
 After a change, run `mise run test:arch` and the tests of the module you changed. Before you finish, run `mise run test`.
+
+While `mise run dev` runs:
+
+- The apps are at `https://backoffice.dev.localhost:<port>` and `https://storefront.dev.localhost:<port>`. Get the port from `mise exec -- aspire describe --format json`.
+- Test users are `ada`, `sam` and `carol`. The password is the user name.
+- Hot reload works for both frontends through the host. The API clients regenerate when backend code changes.
 
 ## Layout
 
@@ -36,6 +46,8 @@ modules/     Platform (tier 0), Integration (tier 1), Domain (tier 2), Experienc
 web/apps/    backoffice (Blazor WebAssembly), storefront (React)
 templates/   dotnet new templates behind the new:* tasks
 tests/       Architecture.Tests, Hosts.Tests
+deploy/      generated Compose files. Not committed.
+docs/        standards.md (the full standard), poc/findings.md (what the proof of concept found)
 ```
 
 ## Rules that apply everywhere

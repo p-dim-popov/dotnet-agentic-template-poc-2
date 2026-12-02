@@ -16,7 +16,7 @@ public sealed class TestEnvironment : IAsyncLifetime
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18").Build();
 
-    private readonly IContainer _keycloak = new ContainerBuilder("keycloak/keycloak:26.8")
+    private readonly IContainer _keycloak = new ContainerBuilder("quay.io/keycloak/keycloak:26.8")
         .WithPortBinding(8080, assignRandomHostPort: true)
         .WithResourceMapping(
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "app-realm.json")),

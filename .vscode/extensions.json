@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "ms-dotnettools.csdevkit",
+    "microsoft-aspire.aspire-vscode",
+    "dbaeumer.vscode-eslint",
+    "editorconfig.editorconfig",
+    "hverlin.mise-vscode"
+  ]
+}

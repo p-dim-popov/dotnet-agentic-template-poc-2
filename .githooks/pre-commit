@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Typecheck and lint, on changed files only. Enable once with: mise run hooks
+set -euo pipefail
+exec mise run precommit

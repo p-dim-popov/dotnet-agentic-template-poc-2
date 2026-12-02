@@ -1,0 +1,11 @@
+{
+  "name": "Modular monolith",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "postCreateCommand": "curl https://mise.run | sh && ~/.local/bin/mise trust && ~/.local/bin/mise install && dotnet dev-certs https --trust",
+  "remoteEnv": {
+    "PATH": "${containerEnv:HOME}/.local/share/mise/shims:${containerEnv:HOME}/.local/bin:${containerEnv:PATH}"
+  }
+}

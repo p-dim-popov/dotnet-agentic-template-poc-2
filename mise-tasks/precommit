@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Typecheck and lint the staged files only. The pre-commit hook runs this."
+set -euo pipefail
+
+staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+
+# React app: lint the staged files, typecheck the project they belong to.
+web="$(echo "$staged" | grep -E '^web/apps/storefront/src/.*\.(ts|tsx)$' | grep -v '/client/' || true)"
+if [[ -n "$web" ]]; then
+  (cd web/apps/storefront && npx eslint $(echo "$web" | sed 's|^web/apps/storefront/||') && npm run typecheck --silent)
+fi
+
+# C#: the compiler is the typecheck. Format-check the staged files only.
+csharp="$(echo "$staged" | grep -E '\.cs$' | grep -v -E '/Migrations/|/Client/' || true)"
+if [[ -n "$csharp" ]]; then
+  dotnet format App.slnx --verify-no-changes --no-restore --include $csharp
+fi

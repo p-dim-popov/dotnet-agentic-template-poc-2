@@ -15,14 +15,7 @@ Run every command from the repository root.
 | `mise run api:generate` | Writes `openapi.json` from the backend and regenerates `Client/`. |
 | `dotnet publish web/apps/backoffice -c Release -o <dir>` | Writes the files the host serves in production to `<dir>/wwwroot`. |
 
-To regenerate only this app's client, run Kiota with exactly these options:
-
-```sh
-MISE_ENV=ci DOTNET_ROLL_FORWARD=Major mise exec -- kiota generate --language CSharp \
-  --openapi web/apps/backoffice/openapi.json --output web/apps/backoffice/Client \
-  --class-name BackofficeApi --namespace-name Backoffice.Web.Client \
-  --exclude-backward-compatible --clean-output
-```
+To regenerate both clients from the committed OpenAPI documents without building the backend, run `mise run api:clients`.
 
 After a backend endpoint changes: regenerate the client, then build. The build shows every call that no longer fits.
 After a change to a screen: build, then open the screen through the host.
