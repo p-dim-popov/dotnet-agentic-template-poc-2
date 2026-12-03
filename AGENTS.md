@@ -21,7 +21,7 @@ The Aspire CLI comes from mise, and the solution does not build without it. Run 
 | `mise run db:migration:add <Module> <Name>` | Adds a migration to one module |
 | `mise run db:reset` | Drops the local database. The next `mise run dev` rebuilds it from zero. |
 | `mise run new:module <Name>` | Scaffolds a Level 1 Domain module that passes the checks |
-| `mise run new:feature <Module> <Name>` | Scaffolds a command slice: record, handler, validator, test |
+| `mise run new:feature <Module> <Name>` | Scaffolds a command: record, handler, validator, test |
 | `mise run publish:cloud` | Generates the Compose files of the cloud stack into `deploy/cloud` |
 | `mise run publish:selfhosted` | Generates the Compose files of the self-hosted stack into `deploy/selfhosted` |
 | `mise run smoke <cloud\|selfhosted>` | Publishes a stack, runs it with two host instances behind a TLS proxy, and drives it in a browser |
@@ -55,13 +55,13 @@ docs/        standards.md (the full standard), poc/findings.md (what the proof o
 1. **Every piece of code has an owning module.** Do not create a `Shared`, `Common` or `Utils` folder or project.
 2. **Name a module after its concept**, never after its kind. `Platform.Money` is right. `Platform.Types` is wrong.
 3. **Dependencies point down.** A module may reference its own tier or a lower one. Tiers: Platform 0, Integration 1, Domain 2, Experience 3. Do not add a tier.
-4. **Use another module through two things only:** its `<Module>.Contracts` project, and its public entities for reads. Never call into another module's handlers, context or services.
+4. **Use a Domain module through two things only:** its `<Module>.Contracts` project, and its public entities for reads. Never call into another module's handlers, context or services. A Platform or Integration module is one project, and its public types are what you use.
 5. **Only the owner writes its data.** Entity setters, constructors and state-changing methods are `internal`. To change another module's data, send its command or react to its event.
 6. **A type is `internal`** unless a library or another module needs it. Wolverine needs handler classes and the types in their signatures to be `public`.
 7. **Every project under `modules/` declares its tier** with `[assembly: ModuleTier(Tier.X)]`. The tests read the attribute, not the folder.
-8. **Writes are commands in the module that owns the data.** The command record sits in `<Module>.Contracts/<Feature>/`. The handler and its validator sit in `<Module>/Features/<Feature>/`.
-9. **Reads are queries in the app that shows them.** Every HTTP endpoint lives in an Experience module. Domain modules map no endpoints.
-10. **One folder per use case.** Slices never reference each other. Tolerate duplication until the third copy.
+8. **Writes are commands in the module that owns the data.** The command record sits in `<Module>.Contracts/<Command>/`. The handler and its validator sit in `<Module>/Commands/<Command>/`. Every other file of a module starts flat, beside the module class.
+9. **Reads are queries in the app that shows them.** Every HTTP endpoint lives in an Experience module, under `<Area>/Commands/<Slice>/` or `<Area>/Queries/<Slice>/`. Domain modules map no endpoints.
+10. **One folder per use case.** A module has one folder per command, and an app has one folder per endpoint. Slices never reference each other. Tolerate duplication until the third copy. There is no `Features`, `Domain` or `Persistence` folder.
 11. **Endpoints require a permission**, never a role: `RequireAuthorization("orders:cancel")`. Endpoints are closed by default.
 12. **Expected failures return `Result<T>`** with an `Error` whose code is `<module>.<snake_case_error>`. Do not throw for an expected failure.
 13. **No hand-rolled bus, mediator, outbox or mapper.** Wolverine carries commands and events. Copy values by hand in the slice.
@@ -75,10 +75,10 @@ Read the file for the folder you work in. Each one states its rules in full.
 | File | Covers |
 | --- | --- |
 | `modules/Platform/AGENTS.md` | Tier 0: technical capabilities |
-| `modules/Integration/AGENTS.md` | Tier 1: adapters to outside systems |
-| `modules/Domain/AGENTS.md` | Tier 2: module shape, slices, entities, migrations, complexity levels |
-| `modules/Domain/Orders/AGENTS.md` | The Level 3 module and its four projects |
-| `modules/Experience/AGENTS.md` | Tier 3: endpoints, queries, permissions, the BFF |
+| `modules/Integration/AGENTS.md` | Tier 1: adapters to outside systems. They store nothing. |
+| `modules/Domain/AGENTS.md` | Tier 2: module shape, commands, entities, migrations, complexity levels, accounts and users |
+| `modules/Domain/Orders/AGENTS.md` | The Level 3 module and its folders |
+| `modules/Experience/AGENTS.md` | Tier 3: endpoints, queries, permissions, sign-in, the BFF |
 | `web/apps/backoffice/AGENTS.md` | The Blazor app |
 | `web/apps/storefront/AGENTS.md` | The React app |
-| `aspire/AGENTS.md` | The AppHost, the migration worker, deployment |
+| `aspire/AGENTS.md` | The AppHost, the migration worker, deployment, the first admin |

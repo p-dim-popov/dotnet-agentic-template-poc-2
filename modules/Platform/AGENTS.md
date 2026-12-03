@@ -22,7 +22,7 @@ Technical capabilities with no business meaning. Every other tier may reference 
 | Module | Owns |
 | --- | --- |
 | `Kernel` | `IModule`, `ModuleTier`, `ModuleCatalog` (finds modules in a host), `Result`, `Error`, `Entity`, `AggregateRoot` |
-| `Persistence` | `ModuleDbContext` (schema per module, guest entities), `ReadDbContext` (app queries), `ModuleMigrator`, `IDemoData` |
+| `Persistence` | `ModuleDbContext` (schema per module, guest entities, required data), `ReadDbContext` (app queries), `ModuleMigrator`, `IDemoData` |
 | `Messaging` | The Wolverine setup, `IIntegrationEvent`, the retry policy for events, recurring job registration |
 | `Scheduling` | `[RecurringJob("cron")]`, the attribute that marks a job message |
 | `Http` | `IEndpoint`, `RouteConventions`, hostnames, `ProblemDetails`, permissions, antiforgery, frontends, OpenAPI documents |
@@ -33,3 +33,7 @@ Technical capabilities with no business meaning. Every other tier may reference 
 ## Guest entities
 
 `ModuleDbContext` maps an entity of another module as a guest: in the owner's schema, with the owner's table name and configuration classes, and outside this module's migrations. The code is in `Persistence/ModuleMapping.cs`. The proof is `CatalogInventory.Tests/GuestEntityTests.cs`. If you change the mapping, run that test and `mise run test:arch`.
+
+## Required data
+
+A module overrides `ModuleDbContext.SeedRequiredDataAsync` for rows that must exist in every environment, such as an admin role. EF Core calls it each time it applies the module's migrations, inside the migration lock. It runs on every deploy, so it must be safe to run twice. Demo rows are not required data. They implement `IDemoData`.

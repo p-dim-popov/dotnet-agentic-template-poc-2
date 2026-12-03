@@ -19,4 +19,4 @@ dotnet add hosts/Cloud/Cloud.csproj reference "${target}/${name}/${name}.csproj"
 mise run sln > /dev/null
 mise run db:migration:add "$name" Initial
 
-echo "Created ${target}. Add entities and features, then run: dotnet test --project ${target}/${name}.Tests"
+echo "Created ${target}. Add entities and commands, then run: dotnet test --project ${target}/${name}.Tests"

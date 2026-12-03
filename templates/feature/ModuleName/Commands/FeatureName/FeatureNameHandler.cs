@@ -1,8 +1,7 @@
 using ModuleName.Contracts;
-using ModuleName.Persistence;
 using Platform.Kernel;
 
-namespace ModuleName.Features;
+namespace ModuleName.Commands;
 
 public static class FeatureNameHandler
 {

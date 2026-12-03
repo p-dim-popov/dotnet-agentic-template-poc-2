@@ -1,7 +1,7 @@
 using FluentValidation;
 using ModuleName.Contracts;
 
-namespace ModuleName.Features;
+namespace ModuleName.Commands;
 
 /// <summary>Business rules only. Delete this file when the command has none.</summary>
 public sealed class FeatureNameValidator : AbstractValidator<FeatureName>

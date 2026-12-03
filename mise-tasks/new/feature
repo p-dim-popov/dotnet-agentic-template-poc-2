@@ -9,7 +9,7 @@ name="$2"
 
 project="$(find modules -name "${module}.csproj" -not -path '*/obj/*' | head -n 1)"
 if [[ -z "$project" ]]; then
-  echo "No Level 1 or Level 2 module named '${module}' under modules/." >&2
+  echo "No module named '${module}' under modules/." >&2
   exit 1
 fi
 

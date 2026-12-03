@@ -21,3 +21,5 @@ The AppHost is the one place that describes what runs. Nothing starts by hand or
 6. `ServiceDefaults` is Aspire's own template file. Modules reach it through `Platform.Observability`, not directly.
 7. `AppHost/keycloak/app-realm.json` pins the id of each test user. Do not change the ids. Test users: `ada`, `sam`, `carol`. The password is the user name.
 8. `aspire agent init` writes hooks into user-level settings. A person runs it once by hand. No task calls it.
+9. A deployment names the first admin of each app by email, in the parameters `backoffice-first-admin` and `storefront-first-admin`. They reach the hosts as `Backoffice__FirstAdmin` and `Storefront__FirstAdmin`. That person receives the admin role when they sign in. The parameters exist only in a published stack. Development has none, because the demo data has an admin and Aspire reports a parameter with an empty value as missing.
+10. The admin role of each app is required data. It is written in every environment when the migrations are applied, with or without demo data.

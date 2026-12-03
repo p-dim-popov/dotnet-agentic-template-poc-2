@@ -2,6 +2,8 @@
 
 2 December 2026. Built from `docs/standards.md` alone, in an empty repository.
 
+On 3 December 2026 the repository was refactored to the revised Standards tab. The last section, "Refactor to the revised standard", reports that work. Every section before it describes the repository as it was built and refers to the earlier text of the tab.
+
 ## Result
 
 The template works as the standard describes it, on .NET 11, with no fallback used.
@@ -240,3 +242,145 @@ mise run dev                the whole system, then: node docs/poc/e2e.js dev.loc
 mise run smoke cloud        the cloud stack with two instances, in a browser
 mise run smoke selfhosted   the customer stack with two replicas, in a browser
 ```
+
+## Refactor to the revised standard
+
+3 December 2026. The Standards tab was revised on 2 December. `docs/standards.md` now holds the revised text. The refactor followed a list of eight changes. Behavior changed only where items 7 and 8 ask for it.
+
+### Result
+
+- **Tests:** 76 pass through `mise run test`: 49 module tests, 8 architecture tests and 19 host tests. Before the refactor 73 passed (45, 10, 18). Every test ran before the first change and again after each change.
+- **Smoke:** `mise run smoke cloud` passes all 13 browser steps and `mise run smoke selfhosted` passes all 6, each with two host instances behind a TLS proxy.
+- **Development:** `mise run dev` starts every resource, and `docs/poc/e2e.js` passes all 13 browser steps against it. A clone that ran the earlier version must run `mise run db:reset` first, because the migrations were created again. Without it the migration worker stops with `relation "roles" already exists` and the host does not start.
+- **Checks:** `mise run api:check` and `mise run web:check` pass.
+- **Scaffolds:** `new:module` and `new:feature` produce the new layout. A trial module passed its own tests and the architecture tests, and was then deleted.
+
+### What changed
+
+| # | Change | What was done |
+| --- | --- | --- |
+| 1 | Module layout | Files are flat in each module's main project. Each command has `Commands/<Command>/` with the handler and the validator. No `Domain`, `Persistence` or `Features` folder remains. Namespaces are `<Module>`, `<Module>.Commands` and `<Module>.Contracts`. |
+| 2 | App layout | Each Experience module uses `<Area>/Commands/<Slice>/` and `<Area>/Queries/<Slice>/`. Namespaces are `<App>.<Area>.Commands` and `<App>.<Area>.Queries`. |
+| 3 | Identity and Accounts | `Integration.Identity` is one project with no context, no table and no migration. The new Domain module `Accounts` owns the root account and the Data Protection keys. |
+| 4 | Orders | Three projects: `Orders.Contracts`, `Orders`, `Orders.Tests`. The layers are folders in `Orders`: `Commands/`, `Entities/` (the aggregate with its mapping and its repository) and `EventHandlers/` (the two policies). |
+| 5 | Sibling modules | `Catalog` and `CatalogInventory` sit directly under `modules/Domain/`. |
+| 6 | Architecture tests | The Contracts test and the Level 3 test are removed. Eight remain, the same eight that the tab lists. |
+| 7 | First admin | See below. |
+| 8 | User record at sign-in | See below. |
+
+Every migration was deleted and created again, because the contexts moved to new namespaces and the account tables moved from the schema `identity` to the schema `accounts`.
+
+Changes that follow from the list and are not named in it:
+
+- **Contracts folders carry the command's exact name.** `AssignRoles/` became `AssignBackofficeRoles/`, and so on, in `Contracts` and in `Commands/`.
+- **The `UserSignedIn` event is gone.** Item 8 replaced its only use. One module test, for the event's app filter, went with it.
+- **The OpenAPI documents hold the same operations in a new order,** because the endpoint classes sort differently. The Kiota lock file changed with them. Neither generated client changed.
+- **Platform code no longer knows layer projects.** `ModuleName`, the guest mapping and `db:migration:add` dropped their `.Domain`, `.Application` and `.Infrastructure` cases. The guest mapping now has three fiddly cases, not four.
+- **The hosts list fewer projects.** The apps reference `Integration.Identity` and `Orders` directly now. The one module that a host must add is `Accounts`.
+- **The AppHost has two new parameters,** `backoffice-first-admin` and `storefront-first-admin`, so the generated Compose files carry the setting. They exist only in a published stack. Aspire reports a parameter with an empty value as missing, and development needs none, because the demo data has an admin.
+
+### The two "Still open" items that are now built
+
+**First admin (item 7).**
+
+- The admin role of each app is required data. Each users module overrides `ModuleDbContext.SeedRequiredDataAsync`, which Platform.Persistence connects to EF Core's `UseAsyncSeeding`. EF Core calls it each time the module's migrations are applied, inside the migration lock. So the role exists in every environment, two replicas cannot both insert it, and a new permission reaches the role on the next deploy.
+- The first admin is the setting `<App>:FirstAdmin`, which is the environment variable `Backoffice__FirstAdmin` or `Storefront__FirstAdmin`. When a person with that email signs in, the users module gives them the admin role.
+- Tests: five module tests, and one host test that starts the self-hosted host on an empty database with no demo data. The named person has every permission on the first request. Another person has none.
+
+**User record during sign-in (item 8).**
+
+- `Integration.Identity` declares `IAppSignIn`. Each Experience module implements it and registers it under the app's name. The adapter calls it while it handles the provider's answer, before the session cookie is written.
+- The implementation sends two commands with `InvokeAsync`: `RecordSignIn` to `Accounts`, which returns our user id, and `Register<App>User` to the app's users module.
+- The host test for role changes no longer waits for the record. An admin assigns a role to a user straight after that user's first sign-in.
+
+### Where the revised Standards tab was wrong
+
+1. **"A value type lives in the contracts of the module that owns the concept. `PaymentReference` belongs to PaymentGateway."** PaymentGateway is an Integration module, and the tab also says that an Integration module is one project with no `Contracts`.
+2. **"A host ... lists its apps, and also every module those apps reach only through contracts and events, such as Identity."** With the revised layout the apps reference `Integration.Identity` directly. The module they reach only through contracts is `Accounts`.
+3. **"Blazor hot reload does not yet, and stays open"** (One origin) disagrees with **"Hot reload. Vite and Blazor both work through the host"** (Settled).
+4. **"The second proof of concept should confirm that Wolverine's FluentValidation middleware runs the command validator before the handler."** It did. `Catalog.Tests` has the test `The_validator_runs_before_the_handler`.
+5. **"An Experience module ... has no `Persistence` folder."** No module has one any more. The rule that remains is "no DbContext".
+6. **The identity diagram, read as calls.** It shows Keycloak, then Integration.Identity, then Accounts, then the users modules. Integration is tier 1 and Accounts is tier 2, so the adapter cannot call Accounts. The order is right as a flow of data. Something in a higher tier must carry it. Here that is the app.
+7. **The module shape picture uses Orders with `Order.cs` flat.** Orders is the Level 3 example, and Level 3 says the aggregate gets its own folder. The picture fits a Level 1 module.
+
+### Where the revised Standards tab was unclear
+
+Layout:
+
+1. **The aggregate's "own folder" in Level 3.** The tab allows three folder names: `EventHandlers/`, `Sagas/` and `Entities/`. None is named after an aggregate. I used `Entities/` for the `Order` aggregate, its configuration classes and its repository. A folder named `Order/` would also repeat the name clash that the namespace rule avoids.
+2. **Where the old layers go.** The instruction said "move the layer projects into the Orders project as folders". The tab forbids a `Domain` folder and says nothing about `Application` or `Infrastructure`. I mapped the layers to the tab's own names: `Commands/`, `Entities/`, `EventHandlers/`, and flat files for the rest.
+3. **When a group "clearly belongs together".** Catalog has two event handlers and CatalogInventory has three, all flat. Orders has two in `EventHandlers/`, because Level 3 asks for more folders. The tab gives no way to decide, so two people will decide differently.
+4. **The namespace of a file that is not in a slice.** The tab names `Orders.Contracts`, `Orders.Commands` and `Backoffice.Orders.Commands`. Flat files use the module name (`Orders`), and the extra folders use their own name (`Orders.Entities`).
+5. **An app area named like a module.** Inside `Backoffice.Orders.Commands`, the name `Orders` means `Backoffice.Orders`, not the module. A `using` line at the top of the file works. A qualified name in the code, such as `Orders.Entities.Order`, does not compile. The tab does not warn about it.
+6. **Where `Migrations/` goes.** The shape picture does not show it, and it is not one of the three allowed folder names. It is `<Module>/Migrations/`, the EF Core default.
+7. **An event that no command raises.** `Contracts` has "one folder per command" that holds "the command and the events that command raises". `StockReserved`, `StockReservationFailed` and `StockDepleted` are raised when CatalogInventory handles another module's event. They sit flat in `CatalogInventory.Contracts`.
+8. **A command that no app sends.** "Every command has its record in `Contracts`, because the apps send it." The scheduled job `ExpireStaleOrders` is sent by the scheduler. Its record sits beside its handler in `Commands/ExpireStaleOrders/`.
+9. **The `/bff` endpoints under `Commands/` and `Queries/`.** Login is a GET that starts a session and sends no command. I put Login and Logout under `Session/Commands/` and User under `Session/Queries/`.
+10. **"An endpoint's operation id is the name of its slice folder."** Code cannot read a folder. The id comes from the class name without `Endpoint`. Also, a folder name is unique only inside one area and one kind, and an operation id must be unique in the whole app.
+11. **Frontend folders.** Item 2 says "remove the Features folder". I applied it to the Experience modules, which is where the tab shows the app layout. The Blazor frontend still has `Features/` and the React frontend has `src/features/`, because the Frontends section speaks of frontend features and gives no folder layout.
+12. **The word "feature".** The tab still says that scaffold tasks create "a new app, feature, route or module". The backend has no feature folder any more. The task is still `new:feature` and now creates a command.
+13. **Where the one project of an Integration module sits, and where its tests go.** It is `modules/Integration/Identity/Integration.Identity.csproj`, like a Platform module. It has no test project. The host tests cover it through the real sign-in.
+
+Identity:
+
+14. **Who joins the adapter, Accounts and the users module at sign-in.** The tab says when ("during sign-in, before the session starts") and not who. The app does it, through an interface that the adapter declares. That is one more copy per app, beside the `/bff` endpoints and the permission loader.
+15. **Sign-in now fails when a users module fails.** Before, the record was written from an event, and a failure was retried. The two commands also run in two transactions. A failure after the first leaves an account with no user record, and the next sign-in repairs it.
+16. **"Accounts also keeps the session keys."** A Domain module now calls `AddDataProtection` and references a Data Protection package. The tab forbids a "vendor SDK" in a Domain module and does not say whether a framework package counts.
+17. **"The user links to the root account by our user id."** It is an id with no database constraint, as before. Accounts shares its data, so a real link is possible now. The tab says to use one "wherever a dangling id would be a bug" and does not say whether this is such a place.
+18. **Nothing checks that an Integration module stores nothing.** An Integration module with a context passes all eight architecture tests.
+
+First admin:
+
+19. **Whether the email must be verified.** The tab says "that person's email". An address that nobody verified proves nothing, so the rule counts only an email that the provider marks as verified (`email_verified`). This goes beyond the text. A provider that never sends the claim gives no first admin.
+20. **Once, or at every sign-in.** As built, the person receives the role at every sign-in while the variable names them. If another admin removes the role, it returns at the next sign-in until the variable is cleared.
+21. **Which apps.** The example is `Backoffice__FirstAdmin`. Both apps have the setting.
+22. **How "each users module creates it in every environment".** The tab names no mechanism. EF Core's seeding hook runs only with `MigrateAsync`. There is no synchronous twin, so `dotnet ef database update` would fail. Nobody applies a migration by hand, so this is accepted.
+23. **Whether an admin may edit the admin role.** The role is found by its name, `Admin`, and gets every permission again on each deploy. An edit made in the app is lost then.
+24. **A default role for a new Storefront user.** A new user becomes a customer only when the `Customer` role exists, and that role is demo data. In a deployment with no demo data a new customer has no permission. The new host test shows it. The tab has no rule for it, and the list did not ask for one, so it is not fixed.
+
+### Choices
+
+- **Orders still keeps `OrderLine.ProductId` with a constraint and no property.** With one project the line could hold a `Product` property now. That would change the model, so it stays.
+- **`IProductLookup` stays,** although its reason (an application layer with no EF Core) is gone. Removing it is not on the list.
+- **Screenshots in `docs/poc/` are from the browser runs of this refactor.**
+
+### Size, before and after
+
+`App.slnx` had 39 projects and has 37. Under `modules/` there were 31 and there are 29.
+
+| Module | Projects before | Projects after | C# lines before | C# lines after | Test lines before | Test lines after | Generated before | Generated after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Platform.Kernel` | 1 | 1 | 242 | 241 | 0 | 0 | 0 | 0 |
+| `Platform.Persistence` | 1 | 1 | 428 | 415 | 0 | 0 | 0 | 0 |
+| `Platform.Http` | 1 | 1 | 487 | 487 | 0 | 0 | 0 | 0 |
+| `Platform.Messaging` | 1 | 1 | 123 | 123 | 0 | 0 | 0 | 0 |
+| `Platform.Scheduling` | 1 | 1 | 17 | 17 | 0 | 0 | 0 | 0 |
+| `Platform.Observability` | 1 | 1 | 35 | 35 | 0 | 0 | 0 | 0 |
+| `Platform.Money` | 1 | 1 | 61 | 61 | 0 | 0 | 0 | 0 |
+| `Platform.Testing` | 1 | 1 | 90 | 90 | 0 | 0 | 0 | 0 |
+| `Integration.Identity` | 3 | 1 | 278 | 160 | 62 | 0 | 239 | 0 |
+| `Accounts` (Level 1, new) | 0 | 3 | 0 | 139 | 0 | 51 | 0 | 239 |
+| `Catalog` (Level 1) | 3 | 3 | 235 | 226 | 72 | 71 | 217 | 217 |
+| `CatalogInventory` (Level 2) | 3 | 3 | 371 | 361 | 278 | 274 | 436 | 436 |
+| `Orders` (Level 3) | 6 | 3 | 716 | 706 | 247 | 246 | 552 | 552 |
+| `BackofficeUsers` (Level 1) | 3 | 3 | 350 | 391 | 114 | 144 | 370 | 370 |
+| `StorefrontUsers` (Level 1) | 3 | 3 | 264 | 314 | 82 | 111 | 370 | 370 |
+| `Backoffice` (Experience) | 1 | 1 | 647 | 671 | 0 | 0 | 0 | 0 |
+| `Storefront` (Experience) | 1 | 1 | 361 | 386 | 0 | 0 | 0 | 0 |
+| **All modules** | **31** | **29** | **4,705** | **4,823** | **855** | **897** | **2,184** | **2,184** |
+
+Lines are counted as before: physical lines, with comments and blank lines. Generated lines are EF Core migrations. Outside the modules:
+
+| Part | Projects before | Projects after | C# lines before | C# lines after |
+| --- | ---: | ---: | ---: | ---: |
+| `aspire/` | 3 | 3 | 298 | 306 |
+| `hosts/` | 2 | 2 | 35 | 35 |
+| `tests/` | 2 | 2 | 971 | 960 |
+
+The frontends did not change. The layout changes alone removed lines: fewer `using` lines, three project files and the layer handling in Platform. The growth comes from items 7 and 8 and from the split of Identity into an adapter and `Accounts`.
+
+### Open after this refactor
+
+- **The Storefront dev server after a client regeneration.** The watcher regenerates both API clients each time `mise run dev` starts. On one of the two starts that I drove in a browser, Vite then kept a failed import of `src/client/@tanstack/react-query.gen` and the Storefront page stayed empty until the stack was restarted. The file was on disk. The next start worked. The refactor did not touch the watcher, the frontends or the generation tasks, and I did not check whether the earlier version does the same. It is not fixed.
+- **Everything listed under "Not verified in this sandbox" above** is still not verified: `mise install` on a clean clone, the `dev` mise profile, Safari, the devcontainer and the GitHub workflow.
+

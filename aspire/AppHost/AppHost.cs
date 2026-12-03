@@ -26,11 +26,6 @@ var keycloak = builder.AddKeycloak("keycloak")
     .WithEnvironment("BACKOFFICE_CLIENT_SECRET", backofficeSecret)
     .WithEnvironment("STOREFRONT_CLIENT_SECRET", storefrontSecret);
 
-// The first admin of each app, by email. Whoever deploys sets it. That person receives the admin role when they
-// sign in. It is empty in development, where the demo data has an admin.
-var backofficeFirstAdmin = builder.AddParameter("backoffice-first-admin", "");
-var storefrontFirstAdmin = builder.AddParameter("storefront-first-admin", "");
-
 // Demo data in a deployed stack is for trials only. In development the migration worker always writes it.
 var demoData = builder.AddParameter("demo-data", "false");
 
@@ -55,12 +50,12 @@ if (stack == "selfhosted")
             "storefront", "../../hosts/SelfHosted.Storefront/SelfHosted.Storefront.csproj", options => options.ExcludeLaunchProfile = true)
         .WithReference(database, "Default")
         .WithEnvironment("Identity__Clients__Storefront__ClientSecret", storefrontSecret)
-        .WithEnvironment("Storefront__FirstAdmin", storefrontFirstAdmin)
         .WithEnvironment("DemoData", demoData)
         .WaitFor(database)
         .WaitFor(keycloak);
 
     ConfigureHost(storefront);
+    NameFirstAdmin(storefront, "Storefront");
     builder.Build().Run();
     return;
 }
@@ -82,12 +77,12 @@ var cloud = builder
     .WithReference(database, "Default")
     .WithEnvironment("Identity__Clients__Backoffice__ClientSecret", backofficeSecret)
     .WithEnvironment("Identity__Clients__Storefront__ClientSecret", storefrontSecret)
-    .WithEnvironment("Backoffice__FirstAdmin", backofficeFirstAdmin)
-    .WithEnvironment("Storefront__FirstAdmin", storefrontFirstAdmin)
     .WaitForCompletion(migrations)
     .WaitFor(keycloak);
 
 ConfigureHost(cloud);
+NameFirstAdmin(cloud, "Backoffice");
+NameFirstAdmin(cloud, "Storefront");
 
 if (builder.ExecutionContext.IsRunMode)
 {
@@ -151,5 +146,16 @@ void ConfigureHost(IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource>
 
         keycloak.WithEnvironment($"{app.ToUpperInvariant()}_URL", address);
         host.WithUrl(address);
+    }
+}
+
+// The first admin of an app, by email. Whoever deploys sets it. That person receives the admin role when they
+// sign in. The parameter exists only in a deployed stack. In development the demo data has an admin, and
+// Aspire reports a parameter with an empty value as missing.
+void NameFirstAdmin(IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource> host, string app)
+{
+    if (builder.ExecutionContext.IsPublishMode)
+    {
+        host.WithEnvironment($"{app}__FirstAdmin", builder.AddParameter($"{app.ToLowerInvariant()}-first-admin", ""));
     }
 }

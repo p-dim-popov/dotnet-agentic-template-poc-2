@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Hosting;
-using ModuleName.Persistence;
 using Platform.Kernel;
 using Platform.Persistence;
 
