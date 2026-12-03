@@ -1,6 +1,5 @@
 using BackofficeUsers.Contracts;
 using FluentValidation;
-using Integration.Identity.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Platform.Kernel;
@@ -15,26 +14,14 @@ public sealed class BackofficeUsersTests(TestHost host)
     {
         var userId = Guid.CreateVersion7();
 
-        await host.Host.SendMessageAndWaitAsync(new UserSignedIn(userId, "Backoffice", "new@example.com", "New Person"));
-        await host.Host.SendMessageAndWaitAsync(new UserSignedIn(userId, "Backoffice", "new@example.com", "New Name"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, "new@example.com", "New Person"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, "new@example.com", "New Name"));
 
         var user = await host.InScope(services => services.GetRequiredService<BackofficeUsersDbContext>().Users
             .Include(candidate => candidate.Roles)
             .SingleAsync(candidate => candidate.Id == userId, TestContext.Current.CancellationToken));
         Assert.Equal("New Name", user.DisplayName);
         Assert.Empty(user.Roles);
-    }
-
-    [Fact]
-    public async Task Signing_in_to_another_app_creates_no_backoffice_user()
-    {
-        var userId = Guid.CreateVersion7();
-
-        await host.Host.SendMessageAndWaitAsync(new UserSignedIn(userId, "Storefront", null, null));
-
-        var exists = await host.InScope(services => services.GetRequiredService<BackofficeUsersDbContext>().Users
-            .AnyAsync(candidate => candidate.Id == userId, TestContext.Current.CancellationToken));
-        Assert.False(exists);
     }
 
     [Fact]
@@ -60,7 +47,7 @@ public sealed class BackofficeUsersTests(TestHost host)
     public async Task A_user_gets_the_permissions_of_their_roles()
     {
         var userId = Guid.CreateVersion7();
-        await host.Host.SendMessageAndWaitAsync(new UserSignedIn(userId, "Backoffice", "w@example.com", "Warehouse"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, "w@example.com", "Warehouse"));
         var (_, role) = await host.Host.InvokeMessageAndWaitAsync<Result<Guid>>(
             new CreateBackofficeRole("Warehouse", [BackofficePermissions.OrdersRead]));
 
@@ -88,7 +75,7 @@ public sealed class BackofficeUsersTests(TestHost host)
     public async Task Assigning_a_role_that_does_not_exist_is_refused()
     {
         var userId = Guid.CreateVersion7();
-        await host.Host.SendMessageAndWaitAsync(new UserSignedIn(userId, "Backoffice", null, "Someone"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, null, "Someone"));
 
         var (_, result) = await host.Host.InvokeMessageAndWaitAsync<Result>(
             new AssignBackofficeRoles(userId, [Guid.CreateVersion7()]));

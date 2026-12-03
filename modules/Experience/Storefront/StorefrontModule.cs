@@ -1,4 +1,5 @@
 using Storefront.Permissions;
+using Integration.Identity;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +24,9 @@ internal sealed class StorefrontModule : IModule
         // Permissions are resolved from the user's roles on each request, so a role change applies at once.
         builder.Services.Configure<CookieAuthenticationOptions>(
             SessionSchemes.Cookie(App), options => options.Events.OnValidatePrincipal = PermissionLoader.LoadAsync);
+
+        // The app's part of sign-in. It runs before the session starts.
+        builder.Services.AddKeyedScoped<IAppSignIn, StorefrontSignIn>(App);
     }
 
     public void MapEndpoints(IEndpointRouteBuilder app) => app.MapEndpoints(typeof(StorefrontModule).Assembly);

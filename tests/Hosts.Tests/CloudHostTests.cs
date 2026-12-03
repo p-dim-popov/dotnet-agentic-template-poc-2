@@ -245,9 +245,9 @@ public sealed class CloudHostTests(CloudHostFixture cloud) : IClassFixture<Cloud
             "/api/v1/roles", new { name = $"Reader {Guid.CreateVersion7():N}", permissions = new[] { "orders:read" } }));
         var roleId = role.GetProperty("id").GetGuid();
 
-        // Sam's user record is created by an event after his first sign-in.
-        await Eventually(async () =>
-            (await admin.PutAsync($"/api/v1/users/{samId}/roles", new { roleIds = new[] { roleId } })).IsSuccessStatusCode);
+        // Sam's user record was created during his sign-in, so the admin finds it at once.
+        var assigned = await admin.PutAsync($"/api/v1/users/{samId}/roles", new { roleIds = new[] { roleId } });
+        Assert.Equal(HttpStatusCode.NoContent, assigned.StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await sam.GetAsync("/api/v1/orders")).StatusCode);
 
         await admin.PutAsync($"/api/v1/roles/{roleId}/permissions", new { permissions = Array.Empty<string>() });

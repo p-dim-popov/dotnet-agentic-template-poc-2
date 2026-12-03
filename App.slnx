@@ -9,6 +9,9 @@
     <Project Path="hosts/SelfHosted.Storefront/SelfHosted.Storefront.csproj" />
   </Folder>
   <Folder Name="/modules/Domain/">
+    <Project Path="modules/Domain/Accounts/Accounts.Contracts/Accounts.Contracts.csproj" />
+    <Project Path="modules/Domain/Accounts/Accounts.Tests/Accounts.Tests.csproj" />
+    <Project Path="modules/Domain/Accounts/Accounts/Accounts.csproj" />
     <Project Path="modules/Domain/BackofficeUsers/BackofficeUsers.Contracts/BackofficeUsers.Contracts.csproj" />
     <Project Path="modules/Domain/BackofficeUsers/BackofficeUsers.Tests/BackofficeUsers.Tests.csproj" />
     <Project Path="modules/Domain/BackofficeUsers/BackofficeUsers/BackofficeUsers.csproj" />
@@ -30,9 +33,7 @@
     <Project Path="modules/Experience/Storefront/Storefront.csproj" />
   </Folder>
   <Folder Name="/modules/Integration/">
-    <Project Path="modules/Integration/Identity/Integration.Identity.Contracts/Integration.Identity.Contracts.csproj" />
-    <Project Path="modules/Integration/Identity/Integration.Identity.Tests/Integration.Identity.Tests.csproj" />
-    <Project Path="modules/Integration/Identity/Integration.Identity/Integration.Identity.csproj" />
+    <Project Path="modules/Integration/Identity/Integration.Identity.csproj" />
   </Folder>
   <Folder Name="/modules/Platform/">
     <Project Path="modules/Platform/Http/Platform.Http.csproj" />

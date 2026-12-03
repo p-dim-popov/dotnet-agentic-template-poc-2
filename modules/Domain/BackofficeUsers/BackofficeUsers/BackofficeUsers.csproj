@@ -2,7 +2,6 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../BackofficeUsers.Contracts/BackofficeUsers.Contracts.csproj" />
-    <ProjectReference Include="../../../Integration/Identity/Integration.Identity.Contracts/Integration.Identity.Contracts.csproj" />
     <ProjectReference Include="../../../Platform/Persistence/Platform.Persistence.csproj" />
   </ItemGroup>
 </Project>

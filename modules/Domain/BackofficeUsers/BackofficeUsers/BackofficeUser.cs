@@ -3,7 +3,7 @@ using Platform.Kernel;
 
 namespace BackofficeUsers;
 
-/// <summary>A person's user record in the Backoffice app. The id is our user id from Integration.Identity.</summary>
+/// <summary>A person's user record in the Backoffice app. The id is our user id from Accounts.</summary>
 public sealed class BackofficeUser : Entity
 {
     private readonly List<BackofficeUserRole> _roles = [];

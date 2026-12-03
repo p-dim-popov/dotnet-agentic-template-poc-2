@@ -5,6 +5,9 @@
     <ProjectReference Include="../../Platform/Http/Platform.Http.csproj" />
     <ProjectReference Include="../../Platform/Messaging/Platform.Messaging.csproj" />
     <ProjectReference Include="../../Platform/Persistence/Platform.Persistence.csproj" />
+    <!-- Sign-in: the adapter proves who someone is, Accounts maps them to our user id. -->
+    <ProjectReference Include="../../Integration/Identity/Integration.Identity.csproj" />
+    <ProjectReference Include="../../Domain/Accounts/Accounts.Contracts/Accounts.Contracts.csproj" />
     <!-- Contracts to send commands. Main projects to read public entities. -->
     <ProjectReference Include="../../Domain/BackofficeUsers/BackofficeUsers.Contracts/BackofficeUsers.Contracts.csproj" />
     <ProjectReference Include="../../Domain/BackofficeUsers/BackofficeUsers/BackofficeUsers.csproj" />

@@ -5,7 +5,7 @@
     <ProjectReference Include="../../modules/Experience/Backoffice/Backoffice.csproj" />
     <ProjectReference Include="../../modules/Experience/Storefront/Storefront.csproj" />
     <!-- The modules that the apps reach only through Contracts or events. An architecture test fails when a command has no module. -->
-    <ProjectReference Include="../../modules/Integration/Identity/Integration.Identity/Integration.Identity.csproj" />
+    <ProjectReference Include="../../modules/Domain/Accounts/Accounts/Accounts.csproj" />
     <ProjectReference Include="../../modules/Platform/Observability/Platform.Observability.csproj" />
   </ItemGroup>
 

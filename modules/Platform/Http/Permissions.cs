@@ -9,7 +9,7 @@ public static class Permissions
     /// <summary>The claim that holds one permission string, such as <c>orders:cancel</c>.</summary>
     public const string ClaimType = "permission";
 
-    /// <summary>Our own user id. Integration.Identity puts it on the principal at sign-in.</summary>
+    /// <summary>Our own user id. The sign-in puts it on the principal.</summary>
     public static Guid UserId(this ClaimsPrincipal user) =>
         Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? throw new InvalidOperationException("The principal has no user id."));

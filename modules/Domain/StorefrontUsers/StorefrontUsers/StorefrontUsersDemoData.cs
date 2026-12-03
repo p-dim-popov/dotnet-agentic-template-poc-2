@@ -1,12 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Platform.Persistence;
+using StorefrontUsers.Commands;
 
 namespace StorefrontUsers;
 
 /// <summary>The admin role, which holds every permission of the app, the customer role, and one test user per role.</summary>
 internal sealed class StorefrontUsersDemoData(StorefrontUsersDbContext db) : IDemoData
 {
-    // Our user ids of the test users. Integration.Identity's demo data creates the root accounts.
+    // Our user ids of the test users. Accounts' demo data creates the root accounts.
     private static readonly Guid Ada = new("a0000000-0000-7000-8000-000000000001");
     private static readonly Guid Sam = new("a0000000-0000-7000-8000-000000000002");
     private static readonly Guid Carol = new("a0000000-0000-7000-8000-000000000003");
@@ -20,7 +21,7 @@ internal sealed class StorefrontUsersDemoData(StorefrontUsersDbContext db) : IDe
 
         var admin = new StorefrontRole("Admin", StorefrontPermissions.All);
         var customer = new StorefrontRole(
-            UserSignedInHandler.CustomerRole,
+            RegisterStorefrontUserHandler.CustomerRole,
             [
                 StorefrontPermissions.CatalogBrowse,
                 StorefrontPermissions.OrdersPlace,

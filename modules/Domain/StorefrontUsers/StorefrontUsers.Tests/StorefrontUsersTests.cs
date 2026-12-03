@@ -1,7 +1,7 @@
-using Integration.Identity.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Platform.Kernel;
+using StorefrontUsers.Commands;
 using StorefrontUsers.Contracts;
 using Wolverine.Tracking;
 
@@ -15,14 +15,14 @@ public sealed class StorefrontUsersTests(TestHost host)
         await EnsureCustomerRole();
         var userId = Guid.CreateVersion7();
 
-        await host.Host.SendMessageAndWaitAsync(new UserSignedIn(userId, "Storefront", "c@example.com", "Cleo"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterStorefrontUser(userId, "c@example.com", "Cleo"));
 
         var roles = await host.InScope(services => services.GetRequiredService<StorefrontUsersDbContext>().Users
             .Where(user => user.Id == userId)
             .SelectMany(user => user.Roles)
             .Select(assignment => assignment.Role.Name)
             .ToListAsync(TestContext.Current.CancellationToken));
-        Assert.Equal([UserSignedInHandler.CustomerRole], roles);
+        Assert.Equal([RegisterStorefrontUserHandler.CustomerRole], roles);
     }
 
     [Fact]
@@ -30,10 +30,10 @@ public sealed class StorefrontUsersTests(TestHost host)
     {
         await EnsureCustomerRole();
         var userId = Guid.CreateVersion7();
-        await host.Host.SendMessageAndWaitAsync(new UserSignedIn(userId, "Storefront", "d@example.com", "From Provider"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterStorefrontUser(userId, "d@example.com", "From Provider"));
 
         var (_, result) = await host.Host.InvokeMessageAndWaitAsync<Result>(new UpdateStorefrontProfile(userId, "Dana"));
-        await host.Host.SendMessageAndWaitAsync(new UserSignedIn(userId, "Storefront", "d@example.com", "From Provider"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterStorefrontUser(userId, "d@example.com", "From Provider"));
 
         Assert.True(result!.IsSuccess);
         var name = await host.InScope(services => services.GetRequiredService<StorefrontUsersDbContext>().Users
@@ -55,9 +55,9 @@ public sealed class StorefrontUsersTests(TestHost host)
     private Task EnsureCustomerRole() => host.InScope(async services =>
     {
         var db = services.GetRequiredService<StorefrontUsersDbContext>();
-        if (!await db.Roles.AnyAsync(role => role.Name == UserSignedInHandler.CustomerRole))
+        if (!await db.Roles.AnyAsync(role => role.Name == RegisterStorefrontUserHandler.CustomerRole))
         {
-            db.Roles.Add(new StorefrontRole(UserSignedInHandler.CustomerRole, [StorefrontPermissions.OrdersPlace]));
+            db.Roles.Add(new StorefrontRole(RegisterStorefrontUserHandler.CustomerRole, [StorefrontPermissions.OrdersPlace]));
             await db.SaveChangesAsync();
         }
     });

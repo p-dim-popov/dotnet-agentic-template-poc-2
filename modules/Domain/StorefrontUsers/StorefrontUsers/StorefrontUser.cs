@@ -3,7 +3,7 @@ using Platform.Kernel;
 
 namespace StorefrontUsers;
 
-/// <summary>A person's user record in the Storefront app. The id is our user id from Integration.Identity.</summary>
+/// <summary>A person's user record in the Storefront app. The id is our user id from Accounts.</summary>
 public sealed class StorefrontUser : Entity
 {
     private readonly List<StorefrontUserRole> _roles = [];
