@@ -11,6 +11,6 @@
     <ProjectReference Include="../../Domain/Catalog/Catalog/Catalog.csproj" />
     <ProjectReference Include="../../Domain/CatalogInventory/CatalogInventory/CatalogInventory.csproj" />
     <ProjectReference Include="../../Domain/Orders/Orders.Contracts/Orders.Contracts.csproj" />
-    <ProjectReference Include="../../Domain/Orders/Orders.Domain/Orders.Domain.csproj" />
+    <ProjectReference Include="../../Domain/Orders/Orders/Orders.csproj" />
   </ItemGroup>
 </Project>

@@ -13,7 +13,7 @@
     <ProjectReference Include="../../Domain/CatalogInventory/CatalogInventory.Contracts/CatalogInventory.Contracts.csproj" />
     <ProjectReference Include="../../Domain/CatalogInventory/CatalogInventory/CatalogInventory.csproj" />
     <ProjectReference Include="../../Domain/Orders/Orders.Contracts/Orders.Contracts.csproj" />
-    <ProjectReference Include="../../Domain/Orders/Orders.Domain/Orders.Domain.csproj" />
+    <ProjectReference Include="../../Domain/Orders/Orders/Orders.csproj" />
     <!-- The order screen shows the customer's name, which StorefrontUsers owns. -->
     <ProjectReference Include="../../Domain/StorefrontUsers/StorefrontUsers/StorefrontUsers.csproj" />
   </ItemGroup>

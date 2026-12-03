@@ -1,10 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Orders.Application;
-using Orders.Domain;
-using Orders.Infrastructure.Catalog;
-using Orders.Infrastructure.Persistence;
+using Orders.Entities;
 using Platform.Kernel;
 using Platform.Persistence;
 

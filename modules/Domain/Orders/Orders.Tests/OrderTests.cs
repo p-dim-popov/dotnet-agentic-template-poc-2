@@ -1,4 +1,4 @@
-using Orders.Domain;
+using Orders.Entities;
 using Platform.Money;
 
 namespace Orders.Tests;

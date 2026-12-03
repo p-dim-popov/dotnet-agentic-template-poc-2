@@ -18,10 +18,7 @@
     <Project Path="modules/Domain/CatalogInventory/CatalogInventory.Contracts/CatalogInventory.Contracts.csproj" />
     <Project Path="modules/Domain/CatalogInventory/CatalogInventory.Tests/CatalogInventory.Tests.csproj" />
     <Project Path="modules/Domain/CatalogInventory/CatalogInventory/CatalogInventory.csproj" />
-    <Project Path="modules/Domain/Orders/Orders.Application/Orders.Application.csproj" />
     <Project Path="modules/Domain/Orders/Orders.Contracts/Orders.Contracts.csproj" />
-    <Project Path="modules/Domain/Orders/Orders.Domain/Orders.Domain.csproj" />
-    <Project Path="modules/Domain/Orders/Orders.Infrastructure/Orders.Infrastructure.csproj" />
     <Project Path="modules/Domain/Orders/Orders.Tests/Orders.Tests.csproj" />
     <Project Path="modules/Domain/Orders/Orders/Orders.csproj" />
     <Project Path="modules/Domain/StorefrontUsers/StorefrontUsers.Contracts/StorefrontUsers.Contracts.csproj" />

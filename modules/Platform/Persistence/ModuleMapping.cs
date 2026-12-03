@@ -107,32 +107,9 @@ internal static class ModuleMapping
 
     private static bool IsModuleType(Type type) => type.Assembly.GetCustomAttribute<ModuleTierAttribute>() is not null;
 
-    /// <summary>
-    /// The owner's context sits beside the entity, or in the Infrastructure project of a Level 3 module.
-    /// </summary>
-    private static Type OwnerContextOf(Type entity)
-    {
-        var module = ModuleName.Of(entity.Assembly);
-
-        return ContextIn(entity.Assembly)
-            ?? ContextIn(TryLoad($"{module}.Infrastructure"))
-            ?? throw new InvalidOperationException(
-                $"{entity.FullName} belongs to module {module}, but no ModuleDbContext was found in {module} "
-                + $"or {module}.Infrastructure. Reference the project that holds the owner's context.");
-    }
-
-    private static Type? ContextIn(Assembly? assembly) => assembly?.GetTypes()
-        .FirstOrDefault(type => !type.IsAbstract && typeof(ModuleDbContext).IsAssignableFrom(type));
-
-    private static Assembly? TryLoad(string name)
-    {
-        try
-        {
-            return Assembly.Load(new AssemblyName(name));
-        }
-        catch (FileNotFoundException)
-        {
-            return null;
-        }
-    }
+    /// <summary>The owner's context sits beside the entity, in the module's main project.</summary>
+    private static Type OwnerContextOf(Type entity) => entity.Assembly.GetTypes()
+        .FirstOrDefault(type => !type.IsAbstract && typeof(ModuleDbContext).IsAssignableFrom(type))
+        ?? throw new InvalidOperationException(
+            $"{entity.FullName} belongs to module {ModuleName.Of(entity.Assembly)}, but that project holds no ModuleDbContext.");
 }

@@ -4,12 +4,11 @@ namespace Platform.Kernel;
 
 /// <summary>
 /// A module's name is the assembly name of its main project.
-/// Its other projects add one suffix: Orders.Contracts, Orders.Domain, Orders.Tests.
+/// Its other projects add one suffix: Orders.Contracts, Orders.Tests.
 /// </summary>
 public static class ModuleName
 {
-    private static readonly string[] ProjectKinds =
-        [".Contracts", ".Domain", ".Application", ".Infrastructure", ".Tests", ".UI"];
+    private static readonly string[] ProjectKinds = [".Contracts", ".Tests", ".UI"];
 
     public static string Of(Assembly assembly) => Of(assembly.GetName().Name!);
 

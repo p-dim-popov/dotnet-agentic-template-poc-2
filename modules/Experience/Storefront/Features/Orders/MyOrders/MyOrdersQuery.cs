@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Orders.Domain;
+using Orders.Entities;
 using Platform.Persistence;
 
 namespace Storefront.Features.Orders;
