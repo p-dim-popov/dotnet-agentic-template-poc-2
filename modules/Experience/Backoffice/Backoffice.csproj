@@ -8,10 +8,10 @@
     <!-- Contracts to send commands. Main projects to read public entities. -->
     <ProjectReference Include="../../Domain/BackofficeUsers/BackofficeUsers.Contracts/BackofficeUsers.Contracts.csproj" />
     <ProjectReference Include="../../Domain/BackofficeUsers/BackofficeUsers/BackofficeUsers.csproj" />
-    <ProjectReference Include="../../Domain/Catalog/Catalog/Catalog.Contracts/Catalog.Contracts.csproj" />
-    <ProjectReference Include="../../Domain/Catalog/Catalog/Catalog/Catalog.csproj" />
-    <ProjectReference Include="../../Domain/Catalog/CatalogInventory/CatalogInventory.Contracts/CatalogInventory.Contracts.csproj" />
-    <ProjectReference Include="../../Domain/Catalog/CatalogInventory/CatalogInventory/CatalogInventory.csproj" />
+    <ProjectReference Include="../../Domain/Catalog/Catalog.Contracts/Catalog.Contracts.csproj" />
+    <ProjectReference Include="../../Domain/Catalog/Catalog/Catalog.csproj" />
+    <ProjectReference Include="../../Domain/CatalogInventory/CatalogInventory.Contracts/CatalogInventory.Contracts.csproj" />
+    <ProjectReference Include="../../Domain/CatalogInventory/CatalogInventory/CatalogInventory.csproj" />
     <ProjectReference Include="../../Domain/Orders/Orders.Contracts/Orders.Contracts.csproj" />
     <ProjectReference Include="../../Domain/Orders/Orders.Domain/Orders.Domain.csproj" />
     <!-- The order screen shows the customer's name, which StorefrontUsers owns. -->

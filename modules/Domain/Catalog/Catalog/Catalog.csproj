@@ -4,6 +4,6 @@
     <ProjectReference Include="../Catalog.Contracts/Catalog.Contracts.csproj" />
     <!-- The core reacts to its sibling through the sibling's events only. -->
     <ProjectReference Include="../../CatalogInventory/CatalogInventory.Contracts/CatalogInventory.Contracts.csproj" />
-    <ProjectReference Include="../../../../Platform/Persistence/Platform.Persistence.csproj" />
+    <ProjectReference Include="../../../Platform/Persistence/Platform.Persistence.csproj" />
   </ItemGroup>
 </Project>

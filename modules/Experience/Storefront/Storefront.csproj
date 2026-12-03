@@ -8,8 +8,8 @@
     <!-- Contracts to send commands. Main projects to read public entities. -->
     <ProjectReference Include="../../Domain/StorefrontUsers/StorefrontUsers.Contracts/StorefrontUsers.Contracts.csproj" />
     <ProjectReference Include="../../Domain/StorefrontUsers/StorefrontUsers/StorefrontUsers.csproj" />
-    <ProjectReference Include="../../Domain/Catalog/Catalog/Catalog/Catalog.csproj" />
-    <ProjectReference Include="../../Domain/Catalog/CatalogInventory/CatalogInventory/CatalogInventory.csproj" />
+    <ProjectReference Include="../../Domain/Catalog/Catalog/Catalog.csproj" />
+    <ProjectReference Include="../../Domain/CatalogInventory/CatalogInventory/CatalogInventory.csproj" />
     <ProjectReference Include="../../Domain/Orders/Orders.Contracts/Orders.Contracts.csproj" />
     <ProjectReference Include="../../Domain/Orders/Orders.Domain/Orders.Domain.csproj" />
   </ItemGroup>

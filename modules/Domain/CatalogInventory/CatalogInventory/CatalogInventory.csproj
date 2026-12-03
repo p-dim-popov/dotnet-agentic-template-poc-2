@@ -5,7 +5,7 @@
     <!-- The sibling depends on the core: its entities for the link, its contracts for the events. -->
     <ProjectReference Include="../../Catalog/Catalog/Catalog.csproj" />
     <ProjectReference Include="../../Catalog/Catalog.Contracts/Catalog.Contracts.csproj" />
-    <ProjectReference Include="../../../Orders/Orders.Contracts/Orders.Contracts.csproj" />
-    <ProjectReference Include="../../../../Platform/Persistence/Platform.Persistence.csproj" />
+    <ProjectReference Include="../../Orders/Orders.Contracts/Orders.Contracts.csproj" />
+    <ProjectReference Include="../../../Platform/Persistence/Platform.Persistence.csproj" />
   </ItemGroup>
 </Project>

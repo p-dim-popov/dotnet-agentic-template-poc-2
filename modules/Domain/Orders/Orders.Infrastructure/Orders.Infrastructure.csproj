@@ -5,7 +5,7 @@
     <ProjectReference Include="../Orders.Application/Orders.Application.csproj" />
     <ProjectReference Include="../Orders.Domain/Orders.Domain.csproj" />
     <!-- An order line links to Catalog's product: a guest entity. -->
-    <ProjectReference Include="../../Catalog/Catalog/Catalog/Catalog.csproj" />
+    <ProjectReference Include="../../Catalog/Catalog/Catalog.csproj" />
     <ProjectReference Include="../../../Platform/Persistence/Platform.Persistence.csproj" />
   </ItemGroup>
   <ItemGroup>
