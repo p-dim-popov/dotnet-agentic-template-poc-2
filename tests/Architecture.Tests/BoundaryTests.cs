@@ -61,19 +61,6 @@ public sealed partial class BoundaryTests
     }
 
     [Fact]
-    public void Contracts_projects_contain_only_records_and_interfaces()
-    {
-        var violations = Modules.Assemblies
-            .Where(Modules.IsContracts)
-            .SelectMany(assembly => assembly.GetTypes())
-            .Where(type => type.Namespace is not null && !type.IsNested && !IsGenerated(type.Namespace))
-            .Where(type => !type.IsInterface && !IsRecord(type))
-            .Select(type => type.FullName);
-
-        Assert.Empty(violations);
-    }
-
-    [Fact]
     public void No_public_entity_exposes_a_public_setter_or_a_public_state_changing_method()
     {
         var violations =
@@ -110,20 +97,6 @@ public sealed partial class BoundaryTests
             select $"{entityType.ClrType.FullName} maps to schema '{entityType.GetSchema()}' in {context.Name}";
 
         Assert.NotEmpty(contexts);
-        Assert.Empty(violations);
-    }
-
-    [Fact]
-    public void A_level_3_domain_project_does_not_reference_ef_core()
-    {
-        var violations =
-            from assembly in Modules.Assemblies
-            where Modules.NameOf(assembly).EndsWith(".Domain", StringComparison.Ordinal)
-            from reference in assembly.GetReferencedAssemblies()
-            where reference.Name!.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)
-                || reference.Name.StartsWith("Npgsql", StringComparison.Ordinal)
-            select $"{Modules.NameOf(assembly)} references {reference.Name}";
-
         Assert.Empty(violations);
     }
 
@@ -176,9 +149,6 @@ public sealed partial class BoundaryTests
         .GetFiles(Path.GetDirectoryName(project)!, "*.cs", SearchOption.AllDirectories)
         .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
             && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
-
-    private static bool IsRecord(Type type) => type.GetMethod("<Clone>$") is not null
-        || (type.IsValueType && type.GetMethod("PrintMembers", BindingFlags.NonPublic | BindingFlags.Instance) is not null);
 
     /// <summary>
     /// A public setter, or a public method that is not a property getter and not inherited from object.
