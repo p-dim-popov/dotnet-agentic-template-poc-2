@@ -11,4 +11,6 @@ public interface IAppSignIn
 }
 
 /// <summary>What the identity provider proved about the person who signs in.</summary>
-public sealed record ExternalIdentity(string Provider, string Subject, string? Email, string? DisplayName);
+/// <param name="EmailVerified">True when the provider says the person proved that the address is theirs.</param>
+public sealed record ExternalIdentity(
+    string Provider, string Subject, string? Email, bool EmailVerified, string? DisplayName);

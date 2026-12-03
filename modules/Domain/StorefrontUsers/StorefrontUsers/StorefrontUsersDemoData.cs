@@ -4,7 +4,7 @@ using StorefrontUsers.Commands;
 
 namespace StorefrontUsers;
 
-/// <summary>The admin role, which holds every permission of the app, the customer role, and one test user per role.</summary>
+/// <summary>The customer role and one test user per role. The admin role is required data and already exists.</summary>
 internal sealed class StorefrontUsersDemoData(StorefrontUsersDbContext db) : IDemoData
 {
     // Our user ids of the test users. Accounts' demo data creates the root accounts.
@@ -14,12 +14,12 @@ internal sealed class StorefrontUsersDemoData(StorefrontUsersDbContext db) : IDe
 
     public async Task SeedAsync(CancellationToken cancellationToken)
     {
-        if (await db.Roles.AnyAsync(cancellationToken))
+        if (await db.Roles.AnyAsync(role => role.Name == RegisterStorefrontUserHandler.CustomerRole, cancellationToken))
         {
             return;
         }
 
-        var admin = new StorefrontRole("Admin", StorefrontPermissions.All);
+        var admin = await db.Roles.SingleAsync(role => role.Name == StorefrontRole.Admin, cancellationToken);
         var customer = new StorefrontRole(
             RegisterStorefrontUserHandler.CustomerRole,
             [
@@ -39,7 +39,7 @@ internal sealed class StorefrontUsersDemoData(StorefrontUsersDbContext db) : IDe
         var ada = new StorefrontUser(Ada, "Ada Admin", "ada@example.com");
         ada.SetRoles([customer.Id]);
 
-        db.Roles.AddRange(admin, customer);
+        db.Roles.Add(customer);
         db.Users.AddRange(sam, carol, ada);
         await db.SaveChangesAsync(cancellationToken);
     }

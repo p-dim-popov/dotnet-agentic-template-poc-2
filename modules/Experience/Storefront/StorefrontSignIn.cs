@@ -14,7 +14,8 @@ internal sealed class StorefrontSignIn(IMessageBus bus) : IAppSignIn
     public async Task<Guid> SignInAsync(ExternalIdentity identity, CancellationToken cancellationToken)
     {
         var userId = await bus.InvokeAsync<Guid>(new RecordSignIn(identity.Provider, identity.Subject), cancellationToken);
-        await bus.InvokeAsync(new RegisterStorefrontUser(userId, identity.Email, identity.DisplayName), cancellationToken);
+        await bus.InvokeAsync(
+            new RegisterStorefrontUser(userId, identity.Email, identity.EmailVerified, identity.DisplayName), cancellationToken);
 
         return userId;
     }

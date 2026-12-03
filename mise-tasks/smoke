@@ -23,7 +23,7 @@ if [[ "$stack" == cloud ]]; then
   dotnet publish aspire/MigrationWorker -c Release -t:PublishContainer -p:ContainerRepository=template-migrations -p:ContainerImageTag=smoke --nologo -v quiet
 fi
 
-# 3. The values that a deployment supplies: images, domain, secrets.
+# 3. The values that a deployment supplies: images, domain, secrets. The demo data has an admin, so no first admin is named.
 upper="$(echo "$service" | tr '[:lower:]' '[:upper:]')"
 cat > "$dir/.env" <<ENV
 BASE_DOMAIN=$domain
@@ -31,6 +31,8 @@ ${upper}_IMAGE=template-$service:smoke
 ${upper}_PORT=8080
 MIGRATIONS_IMAGE=template-migrations:smoke
 DEMO_DATA=true
+BACKOFFICE_FIRST_ADMIN=
+STOREFRONT_FIRST_ADMIN=
 KEYCLOAK_BINDMOUNT_0=$(pwd)/aspire/AppHost/keycloak
 KEYCLOAK_PASSWORD=$(openssl rand -hex 16)
 POSTGRES_PASSWORD=$(openssl rand -hex 16)

@@ -8,6 +8,9 @@ namespace BackofficeUsers;
 [Index(nameof(Name), IsUnique = true)]
 public sealed class BackofficeRole : Entity
 {
+    /// <summary>The role that exists in every environment and holds every permission of the app.</summary>
+    public const string Admin = "Admin";
+
     private BackofficeRole()
     {
     }

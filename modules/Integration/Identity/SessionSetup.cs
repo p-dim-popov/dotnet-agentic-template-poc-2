@@ -95,11 +95,12 @@ internal static class SessionSetup
     {
         var claims = context.Principal!;
         var email = claims.FindFirstValue("email");
+        var emailVerified = bool.TryParse(claims.FindFirstValue("email_verified"), out var verified) && verified;
         var name = claims.FindFirstValue("name") ?? claims.FindFirstValue("preferred_username") ?? email;
 
         var signIn = context.HttpContext.RequestServices.GetRequiredKeyedService<IAppSignIn>(app);
         var userId = await signIn.SignInAsync(
-            new ExternalIdentity(provider, claims.FindFirstValue("sub")!, email, name),
+            new ExternalIdentity(provider, claims.FindFirstValue("sub")!, email, emailVerified, name),
             context.HttpContext.RequestAborted);
 
         var identity = new ClaimsIdentity(context.Scheme.Name, ClaimTypes.Name, roleType: null);

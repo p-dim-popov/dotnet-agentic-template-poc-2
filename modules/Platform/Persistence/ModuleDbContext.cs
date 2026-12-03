@@ -15,4 +15,11 @@ public abstract class ModuleDbContext(DbContextOptions options) : DbContext(opti
         ModuleMapping.ApplyConfigurations(modelBuilder, GetType().Assembly, _ => true);
         ModuleMapping.MapGuests(modelBuilder, GetType());
     }
+
+    /// <summary>
+    /// Writes the rows that the module needs in every environment, such as a role that must exist.
+    /// EF Core calls this each time it applies the module's migrations, inside the migration lock,
+    /// so it runs on every deploy and must be safe to run twice.
+    /// </summary>
+    protected internal virtual Task SeedRequiredDataAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

@@ -35,6 +35,25 @@ public sealed class SelfHostedStorefrontTests(TestEnvironment environment)
     }
 
     [Fact]
+    public async Task A_deployment_without_demo_data_has_an_admin_role_and_the_first_admin_named_in_settings()
+    {
+        // A customer deployment: an empty database, no demo data, and one email address in an environment variable.
+        await using var host = new HostFactory<SelfHostedStorefrontHost>(new Dictionary<string, string?>(
+            environment.SettingsFor("firstadmin")) { ["Storefront:FirstAdmin"] = "carol@example.com" });
+
+        using var carol = new Browser(host.ClientFor(Storefront));
+        await carol.SignInAsync("carol");
+        using var sam = new Browser(host.ClientFor(Storefront));
+        await sam.SignInAsync("sam");
+
+        // The user record and its role exist before the session starts, so the first request already has them.
+        var admin = await carol.GetAsync<JsonElement>("/bff/user");
+        var other = await sam.GetAsync<JsonElement>("/bff/user");
+        Assert.NotEqual(0, admin.GetProperty("permissions").GetArrayLength());
+        Assert.Equal(0, other.GetProperty("permissions").GetArrayLength());
+    }
+
+    [Fact]
     public async Task A_single_app_host_serves_its_app_on_any_hostname()
     {
         await using var host = Start();

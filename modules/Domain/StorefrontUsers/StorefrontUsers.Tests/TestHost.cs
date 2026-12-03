@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.Extensions.Hosting;
 using Platform.Testing;
 
 [assembly: AssemblyFixture(typeof(StorefrontUsers.Tests.TestHost))]
@@ -10,5 +11,11 @@ namespace StorefrontUsers.Tests;
 
 public sealed class TestHost : ModuleTestHost
 {
+    public const string FirstAdmin = "first.admin@example.com";
+
     protected override Assembly TestAssembly => typeof(TestHost).Assembly;
+
+    // Whoever deploys names the first admin in this setting.
+    protected override void Configure(IHostApplicationBuilder builder) =>
+        builder.Configuration["Storefront:FirstAdmin"] = FirstAdmin;
 }

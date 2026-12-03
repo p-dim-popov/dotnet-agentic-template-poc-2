@@ -43,7 +43,10 @@ public static class PersistenceExtensions
         options
             .UseNpgsql(connectionString, npgsql => npgsql
                 .MigrationsHistoryTable(ModuleSchema.HistoryTable, ModuleSchema.Of(contextType)))
-            .UseSnakeCaseNamingConvention();
+            .UseSnakeCaseNamingConvention()
+            // Migrations are only ever applied with MigrateAsync, so there is no synchronous twin.
+            .UseAsyncSeeding((context, _, cancellationToken) =>
+                ((ModuleDbContext)context).SeedRequiredDataAsync(cancellationToken));
 }
 
 /// <summary>One entry per registered module context.</summary>

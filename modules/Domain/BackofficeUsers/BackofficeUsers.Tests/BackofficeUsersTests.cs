@@ -14,14 +14,45 @@ public sealed class BackofficeUsersTests(TestHost host)
     {
         var userId = Guid.CreateVersion7();
 
-        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, "new@example.com", "New Person"));
-        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, "new@example.com", "New Name"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, "new@example.com", true, "New Person"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, "new@example.com", true, "New Name"));
 
         var user = await host.InScope(services => services.GetRequiredService<BackofficeUsersDbContext>().Users
             .Include(candidate => candidate.Roles)
             .SingleAsync(candidate => candidate.Id == userId, TestContext.Current.CancellationToken));
         Assert.Equal("New Name", user.DisplayName);
         Assert.Empty(user.Roles);
+    }
+
+    [Fact]
+    public async Task The_admin_role_exists_without_demo_data_and_holds_every_permission()
+    {
+        var admin = await host.InScope(services => services.GetRequiredService<BackofficeUsersDbContext>().Roles
+            .SingleAsync(role => role.Name == BackofficeRole.Admin, TestContext.Current.CancellationToken));
+
+        Assert.Equal(BackofficePermissions.All.Order(StringComparer.Ordinal), admin.Permissions);
+    }
+
+    [Fact]
+    public async Task The_first_admin_named_in_settings_receives_the_admin_role_at_sign_in()
+    {
+        var userId = Guid.CreateVersion7();
+
+        // The setting is compared without regard to case. A second sign-in changes nothing.
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, "First.Admin@example.com", true, "First"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, "First.Admin@example.com", true, "First"));
+
+        Assert.Equal([BackofficeRole.Admin], await RolesOf(userId));
+    }
+
+    [Fact]
+    public async Task An_address_that_the_provider_did_not_verify_makes_no_admin()
+    {
+        var userId = Guid.CreateVersion7();
+
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, TestHost.FirstAdmin, false, "Impostor"));
+
+        Assert.Empty(await RolesOf(userId));
     }
 
     [Fact]
@@ -47,7 +78,7 @@ public sealed class BackofficeUsersTests(TestHost host)
     public async Task A_user_gets_the_permissions_of_their_roles()
     {
         var userId = Guid.CreateVersion7();
-        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, "w@example.com", "Warehouse"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, "w@example.com", true, "Warehouse"));
         var (_, role) = await host.Host.InvokeMessageAndWaitAsync<Result<Guid>>(
             new CreateBackofficeRole("Warehouse", [BackofficePermissions.OrdersRead]));
 
@@ -75,11 +106,18 @@ public sealed class BackofficeUsersTests(TestHost host)
     public async Task Assigning_a_role_that_does_not_exist_is_refused()
     {
         var userId = Guid.CreateVersion7();
-        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, null, "Someone"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterBackofficeUser(userId, null, true, "Someone"));
 
         var (_, result) = await host.Host.InvokeMessageAndWaitAsync<Result>(
             new AssignBackofficeRoles(userId, [Guid.CreateVersion7()]));
 
         Assert.Equal("backoffice_users.role_not_found", result!.Error!.Code);
     }
+
+    private Task<List<string>> RolesOf(Guid userId) => host.InScope(services =>
+        services.GetRequiredService<BackofficeUsersDbContext>().Users
+            .Where(user => user.Id == userId)
+            .SelectMany(user => user.Roles)
+            .Select(assignment => assignment.Role.Name)
+            .ToListAsync(TestContext.Current.CancellationToken));
 }

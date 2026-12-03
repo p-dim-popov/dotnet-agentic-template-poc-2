@@ -15,7 +15,7 @@ public sealed class StorefrontUsersTests(TestHost host)
         await EnsureCustomerRole();
         var userId = Guid.CreateVersion7();
 
-        await host.Host.InvokeMessageAndWaitAsync(new RegisterStorefrontUser(userId, "c@example.com", "Cleo"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterStorefrontUser(userId, "c@example.com", true, "Cleo"));
 
         var roles = await host.InScope(services => services.GetRequiredService<StorefrontUsersDbContext>().Users
             .Where(user => user.Id == userId)
@@ -26,14 +26,40 @@ public sealed class StorefrontUsersTests(TestHost host)
     }
 
     [Fact]
+    public async Task The_admin_role_exists_without_demo_data_and_holds_every_permission()
+    {
+        var admin = await host.InScope(services => services.GetRequiredService<StorefrontUsersDbContext>().Roles
+            .SingleAsync(role => role.Name == StorefrontRole.Admin, TestContext.Current.CancellationToken));
+
+        Assert.Equal(StorefrontPermissions.All.Order(StringComparer.Ordinal), admin.Permissions);
+    }
+
+    [Fact]
+    public async Task The_first_admin_named_in_settings_is_a_customer_and_an_admin()
+    {
+        await EnsureCustomerRole();
+        var userId = Guid.CreateVersion7();
+
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterStorefrontUser(userId, TestHost.FirstAdmin, true, "First"));
+
+        var roles = await host.InScope(services => services.GetRequiredService<StorefrontUsersDbContext>().Users
+            .Where(user => user.Id == userId)
+            .SelectMany(user => user.Roles)
+            .Select(assignment => assignment.Role.Name)
+            .Order()
+            .ToListAsync(TestContext.Current.CancellationToken));
+        Assert.Equal([StorefrontRole.Admin, RegisterStorefrontUserHandler.CustomerRole], roles);
+    }
+
+    [Fact]
     public async Task A_customer_changes_their_name_and_a_later_sign_in_keeps_it()
     {
         await EnsureCustomerRole();
         var userId = Guid.CreateVersion7();
-        await host.Host.InvokeMessageAndWaitAsync(new RegisterStorefrontUser(userId, "d@example.com", "From Provider"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterStorefrontUser(userId, "d@example.com", true, "From Provider"));
 
         var (_, result) = await host.Host.InvokeMessageAndWaitAsync<Result>(new UpdateStorefrontProfile(userId, "Dana"));
-        await host.Host.InvokeMessageAndWaitAsync(new RegisterStorefrontUser(userId, "d@example.com", "From Provider"));
+        await host.Host.InvokeMessageAndWaitAsync(new RegisterStorefrontUser(userId, "d@example.com", true, "From Provider"));
 
         Assert.True(result!.IsSuccess);
         var name = await host.InScope(services => services.GetRequiredService<StorefrontUsersDbContext>().Users
