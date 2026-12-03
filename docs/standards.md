@@ -2,7 +2,7 @@
 
 Nov 30, 2026 · @Peter
 
-These are the standards for a reusable modular monolith template in .NET, as revised on 1 December 2026 after the first proof of concept. The second proof of concept is built from this tab alone. The reasoning, the rejected options and the source chats are in History.
+These are the standards for a reusable modular monolith template in .NET, as revised on 2 December 2026 after two proofs of concept. The second one was built from this tab alone, and its corrections are folded in. The reasoning, the rejected options and the source chats are in History.
 
 ## Principles
 
@@ -13,7 +13,7 @@ When two options look equal, these rules decide.
 3. **Everything is a module.** No `Shared`, `Common` or `Utils` folder. Every piece of code has an owning module.
 4. **Name a module after its concept, never after its kind.** `Platform.Money` is right. `Platform.Types` is wrong.
 5. **Identical outside, free inside.** Every module has the same outer shape. Its internals match its own complexity.
-6. **Checks enforce boundaries.** Project references and a short list of architecture tests catch violations. Nothing depends on memory, and no test checks prose.
+6. **Examples teach, tests catch accidents.** A worked example shows the layout and the style, and people and agents copy it. A test exists only for a mistake that is easy to make without noticing and costly once it ships. Project references stop the rest.
 7. **One contract between backend and frontend.** OpenAPI, with generated clients.
 8. **Every command is a mise task.** People, agents and CI run the same task names.
 9. **Aspire orchestrates everything that runs.** Every process the system needs is a resource in the AppHost. Nothing starts by hand or from a side script.
@@ -75,7 +75,7 @@ The template targets .NET 11, and falls back to .NET 10 if Wolverine or Aspire f
 ```
 
 - The folder shows the tier to a reader. The tests read the `[assembly: ModuleTier(Tier.Domain)]` attribute, so moving a folder cannot change a rule.
-- A host is a list of the apps that go into one image. It holds no logic.
+- A host is a list of project references and holds no logic. It lists its apps, and also every module those apps reach only through contracts and events, such as Identity. An architecture test names any module that is missing.
 - Every frontend sits in `web/apps/<app>`, Blazor and React alike. A Blazor project is also part of the solution.
 
 ## Modules and tiers
@@ -85,14 +85,14 @@ A module is a business or technical capability that owns its data and its vocabu
 | Tier | Name | Holds | Examples |
 | --- | --- | --- | --- |
 | 0 | Platform | Technical capabilities with no business meaning | Kernel, Persistence, Http, Money |
-| 1 | Integration | Adapters to outside systems that speak the application's language | Identity, Email, Push, PaymentGateway |
+| 1 | Integration | Adapters to outside systems that speak the application's language. They store nothing. | Identity, Email, Push, PaymentGateway |
 | 2 | Domain | Business capabilities | Orders, Catalog, Payments |
 | 3 | Experience | One module per app: its BFF and its screen-shaped queries, with no storage of its own | Backoffice, Storefront, MobileBff |
 
 ### Dependency rules
 
 - A module may depend on its own tier or a lower one. Nothing depends upward. Platform knows nothing about Orders.
-- A module may use two things from another module: its `Contracts` project, and its public entities when that module shares its data.
+- A module may use two things from a Domain module: its `Contracts` project, and its public entities when that module shares its data. A Platform or Integration module is one project with no `Contracts`, and its public types are what other modules use.
 - Project references never form a cycle. Two projects cannot reference each other, so the compiler enforces this.
 - Two modules that react to each other do so through events in their `Contracts` projects.
 - There are four tiers. Do not add a fifth.
@@ -105,21 +105,21 @@ A big domain splits into sibling modules. There is no parent module with childre
 
 - One core module owns the main entity. `Staff` owns the staff record.
 - Each sibling owns its own tables and depends on the core. `StaffOnboarding` links to `Staff`.
-- The core never depends on a sibling. When it must react, it handles the sibling's event.
-- The family shares a name prefix and a folder, such as `modules/Domain/Staff/StaffOnboarding/`. The folder groups the family for the reader and holds no code.
+- The core never depends on a sibling's code. When it must react, it handles the sibling's event, so it may reference the sibling's `Contracts` project and nothing else.
+- The family shares a name prefix, such as `Catalog` and `CatalogInventory`. Each sibling sits beside the core, directly under `modules/Domain/`. There is no family folder: the second proof of concept tried one and got paths that repeat a name three times.
 - Split when the data separates, not when the file count grows. Before that, group slices in subfolders inside the one module.
 
 ### Platform modules
 
-The template starts with all seven.
+The template has the seven below, plus `Platform.Testing`, which holds the fixture that module tests share. Each is one project.
 
 | Module | Owns |
 | --- | --- |
-| `Platform.Kernel` | `IModule`, the tier attribute, `Result<T>`, `Error`, `Entity`, `AggregateRoot`. It references the ASP.NET Core shared framework and nothing else. Time comes from the built-in `TimeProvider`, so there is no `IClock`. |
+| `Platform.Kernel` | `IModule`, the tier attribute, `Result<T>`, `Error`, `Entity`, `AggregateRoot`. It references the ASP.NET Core shared framework and one package, `Microsoft.Extensions.DependencyModel`, which it needs to find the host's modules. Time comes from the built-in `TimeProvider`, so there is no `IClock`. |
 | `Platform.Persistence` | The base `DbContext` that sets the schema from the module name, and the migration conventions |
 | `Platform.Http` | Endpoint conventions, `RouteConventions`, the `ProblemDetails` mapping, the SignalR hub and `INotifier` |
 | `Platform.Messaging` | Wolverine setup and the conventions for integration events |
-| `Platform.Scheduling` | Scheduled and background jobs, run through Wolverine |
+| `Platform.Scheduling` | The `[RecurringJob("cron")]` attribute. A job is a message that carries it, and `Platform.Messaging` reads it. A module cannot add a schedule from `Register`, because Wolverine's setup has already run. |
 | `Platform.Observability` | The link to Aspire `ServiceDefaults` and any logging additions |
 | `Platform.Money` | `Money` and `Currency` |
 
@@ -127,45 +127,53 @@ The first proof of concept found Scheduling empty, Observability holding only tr
 
 ## Module shape
 
-Every module, in every tier, has the same outer shape.
+Every Domain module has the same outer shape: its code, its `Contracts` and its tests. A Platform, Integration or Experience module is one project. Inside a project the files start flat, as in Pulse.
 
 ```text
 modules/Domain/Orders/
 ├─ AGENTS.md                    # only if this module has rules of its own
-├─ Orders.Contracts/            # commands, events, query interfaces
+├─ Orders.Contracts/            # commands and events, as records
 │  └─ PlaceOrder/
 │     ├─ PlaceOrder.cs          # the command
 │     └─ OrderPlaced.cs         # the event
 ├─ Orders/
-│  ├─ Features/
+│  ├─ Commands/
 │  │  └─ PlaceOrder/
 │  │     ├─ PlaceOrderHandler.cs
 │  │     └─ PlaceOrderValidator.cs
-│  ├─ Domain/                   # entities, domain services
-│  ├─ Persistence/              # entity mapping, own schema
+│  ├─ Order.cs                  # entities sit flat
+│  ├─ OrderErrors.cs
+│  ├─ OrdersDbContext.cs
 │  └─ OrdersModule.cs           # registration
 └─ Orders.Tests/
 ```
 
+- `Commands/` always exists. It has one folder per command, which holds the handler and the validator.
+- Everything else starts flat: the entities, the errors, the database context and the module class.
+- Add another folder only when a group of files clearly belongs together. Use these names: `EventHandlers/`, `Sagas/` and `Entities/`.
+- There are no `Domain/`, `Persistence/` or `Features/` folders.
+
 ### Contracts
 
 - One `<Module>.Contracts` project per module. It is found by its name.
-- Inside it, one folder per feature, named like the slice.
+- Inside it, one folder per command, named like the command. It holds the command and the events that command raises.
 - It holds the module's commands and integration events as records. An isolated module may add a thin query interface, because nobody can read its tables. Nothing else.
 - Every command has its record here, because the apps send it.
 - Outside `Contracts`, a type is `internal` unless a library or another module needs it. Wolverine needs handler classes and the types in their signatures to be public. A module that shares its data has public entities. The Data section explains the two modes.
 
 ### Slices
 
-- Code is organized by feature, one folder per use case.
+- Code is grouped by use case. A module has one folder per command, and an app has one folder per endpoint.
 - A Domain module's slices are its commands. Endpoints and queries live in the apps. The next section shows both halves.
 - Request and response types live in the slice that owns the endpoint. They never pile up in a shared folder.
-- Slices never reference each other. Tolerate duplicated code until the third copy, then move it into the module's `Domain` folder.
+- Slices never reference each other. Tolerate duplicated code until the third copy, then move it into a domain service beside the entities.
 - Split a module when its `Contracts` project grows large, or when two groups of features stop touching the same tables. File count is not the measure.
+
+Namespaces stop one level above the slice folder: `Orders.Contracts`, `Orders.Commands`, `Backoffice.Orders.Commands`. A namespace named like the slice would clash with the command of the same name, and C# refuses it.
 
 ### Registration
 
-Every module implements one interface from Kernel. The host finds modules among the projects it references, by the tier attribute, and registers them sorted by tier and then by name. A module's name is its assembly name and its tier comes from the attribute, so neither is written twice.
+A module with something to register implements one interface from Kernel. The host finds modules among the projects it references, by the tier attribute, and registers them sorted by tier and then by name. A module's name is its assembly name and its tier comes from the attribute, so neither is written twice. Kernel, Money, Scheduling and Testing register nothing and have no module class.
 
 ```csharp
 public interface IModule
@@ -185,13 +193,13 @@ Every module starts at Level 1 and moves up only when a symptom from the second 
 | --- | --- | --- |
 | 1, simple | CRUD, pure event consumers, read-only projections | One project. One small handler per command, run by Wolverine. EF Core used directly. No repositories. |
 | 2, moderate | Real rules and state transitions | A small aggregate with explicit transitions. Idempotent handlers. Fluent API mapping only where the aggregate hides its state. |
-| 3, complex core | Many invariants that interact across many use cases | Separate Domain, Application, Infrastructure and Api projects. Aggregates enforce invariants in methods. Repositories for aggregates only. Reads use EF Core projections with `AsNoTracking` and bypass the domain. |
+| 3, complex core | Many invariants that interact across many use cases | The same three projects, with more folders inside the module. Aggregates enforce invariants in methods. Repositories for aggregates only. Reads use EF Core projections with `AsNoTracking` and bypass the domain. |
 
 | Symptom | Action |
 | --- | --- |
 | The same business `if` appears in several handlers | Level 2. Extract an entity with methods. |
 | Vendor SDK types appear in a Domain module | Move the adapter to an Integration module. |
-| Five or more use cases change one aggregate with interacting rules | Level 3. Add a full domain layer. |
+| Five or more use cases change one aggregate with interacting rules | Level 3. Give the aggregate its own folder and a repository. |
 | Reads are slow or bent out of shape by the write model | Dedicated projection queries or a read model. |
 | A module consumes events from three or more modules | Check idempotency and the outbox. |
 | A module needs to scale on its own | Isolate its data first, then move it to its own host. |
@@ -202,7 +210,7 @@ A slice lives with the owner of the data it touches. Writes are commands in the 
 
 | Kind | Lives in | Holds |
 | --- | --- | --- |
-| Command | The owning module, under `Features/` | The handler and its validator. The command record sits in the module's `Contracts`. |
+| Command | The owning module, under `Commands/` | The handler and its validator. The command record sits in the module's `Contracts`. |
 | Endpoint for a command | The app's Experience module | The endpoint, request and response. It checks who may call, sends the command and shapes the reply. |
 | Query | The app's Experience module | The whole slice: endpoint, query and response |
 
@@ -213,18 +221,19 @@ modules/Domain/Bookings/
 │     ├─ AmendBooking.cs            # the command
 │     └─ BookingAmended.cs          # the event
 └─ Bookings/
-   └─ Features/
+   └─ Commands/
       └─ AmendBooking/
          ├─ AmendBookingHandler.cs  # written once
          └─ AmendBookingValidator.cs
 
 modules/Experience/Backoffice/
-└─ Features/
-   └─ Bookings/
-      ├─ AmendBooking/              # endpoint for the command
-      │  ├─ AmendBookingEndpoint.cs
-      │  ├─ AmendBookingRequest.cs
-      │  └─ AmendBookingResponse.cs
+└─ Bookings/                        # an area of the app
+   ├─ Commands/
+   │  └─ AmendBooking/              # endpoint for the command
+   │     ├─ AmendBookingEndpoint.cs
+   │     ├─ AmendBookingRequest.cs
+   │     └─ AmendBookingResponse.cs
+   └─ Queries/
       └─ BookingDetails/            # a query, the whole slice
          ├─ BookingDetailsEndpoint.cs
          ├─ BookingDetailsQuery.cs
@@ -246,7 +255,7 @@ Two recognized tools, each for what it does best. A rule is written in one place
 - **Business rules sit in a FluentValidation validator beside the command handler.** They run in the owning module, once, whichever app sent the command.
 - A shape rule is not repeated in the command's validator.
 - A command with no business rule has no validator file.
-- Both kinds of failure come back in the same `errors: { field: [...] }` form.
+- Both kinds of failure come back in the same `errors: { field: [...] }` form. The field is the JSON name of the property in both.
 - The second proof of concept should confirm that Wolverine's FluentValidation middleware runs the command validator before the handler.
 
 ### Names to use
@@ -287,11 +296,15 @@ Wolverine runs handlers, carries events between modules, keeps the outbox and sc
 The first proof of concept verified these Wolverine settings.
 
 - Handler classes are public and their names end in `Handler`. Wolverine skips an internal handler without an error.
-- `MultipleHandlerBehavior.Separated` is on, so two modules can handle one event. Each handler gets its own queue, transaction and retries.
-- The retry policy covers events only: 100 ms, 500 ms, 2 s, then the dead-letter queue. A command sent by an endpoint fails at once.
-- Release builds use static code generation. Without it the first message of each handler type takes two to four seconds.
+- `MultipleHandlerBehavior.Separated` is on in Wolverine 6, so two modules can handle one event. Each handler gets its own queue, transaction and retries. Wolverine 7 removes the setting, because separated handlers are its only behavior.
+- The retry policy covers events only: 100 ms, 500 ms, 2 s, then the dead-letter queue. A command sent by an endpoint fails at once. An event is a record that implements `IIntegrationEvent` from `Platform.Messaging`, which is how the policy tells the two apart.
+- Release builds should use static code generation. Without it the first message of each handler type takes two to four seconds. The second proof of concept did not do this, so it stays open.
 - Wolverine keeps its tables in its own schema, outside module migrations. The first proof of concept let the host create them at startup. The migration worker should create them, so no instance changes the schema.
 - A test project that tracks messages runs its test classes one at a time.
+
+* Wolverine's generated code constructs what a handler asks for, so a repository that a handler takes is public.
+* Wolverine's source generator adds a type to every assembly that references it. The architecture tests skip the `JasperFx.Generated` namespace.
+* `WolverineFx.RuntimeCompilation` and EF Core's design package want different Roslyn versions. The Roslyn packages are pinned centrally.
 
 ### Data
 
@@ -317,7 +330,7 @@ Modules inside one host share a database and may join each other's data. A modul
 Each module has its own database context, which is the usual .NET layout. Applying migrations is automatic in every environment.
 
 - A module's context, its migrations folder and its history table all belong to that module, in its own schema.
-- A link to another module's entity is a normal property, such as `OrderLine.Product`. The owner's project is referenced, so the link points one way.
+- A link to another module's entity is a normal property, such as `StockItem.Product`. The owner's project is referenced, so the link points one way.
 - The base context in `Platform.Persistence` treats an entity from another module as a guest. It maps the guest to its owner's schema and leaves the table out of this module's migrations. This uses EF Core's exclude-from-migrations feature.
 - Attributes on the entity carry its mapping, so the owner and every guest context read the same rules.
 - A module may instead keep only the id, with no property and no database constraint. Use the real link wherever a dangling id would be a bug.
@@ -325,7 +338,7 @@ Each module has its own database context, which is the usual .NET layout. Applyi
 - `mise run db:migration:add <Module> <Name>` writes a migration into that module's folder. Two agents changing two modules never touch the same file.
 - The migration worker applies modules in dependency order. Nobody applies a migration by hand, in any environment.
 - Migration files are committed, and no environment is built any other way. A history table records what ran, so applying twice changes nothing.
-- `mise run db:reset` drops the local database and rebuilds it from zero.
+- `mise run db:reset` stops the AppHost and removes the database volume. The next `mise run dev` rebuilds the database from zero.
 - The fallback, if the guest convention proves fiddly, is one context for the whole host, as Pulse does.
 
 ### Entity mapping
@@ -338,6 +351,13 @@ Describe a table with the lightest tool that works. One file per entity is the n
 - A type used in many entities, such as `Money` or a typed id, is mapped once by the module that owns the type.
 - A Level 1 entity has no configuration class.
 - Strict domain-driven design keeps database attributes off domain classes. We accept them, because one file is easier to read and to get right than two that must agree.
+
+EF Core facts from the second proof of concept.
+
+- The snake\_case plugin names complex-type columns with no mapping. `Money` gives `price_amount` and `price_currency_code`.
+- A nested complex type cannot be bound through a constructor, so `Money` and `Currency` have a private parameterless one.
+- `Entity.Id` carries `[DatabaseGenerated(None)]`. Without it, a child entity with a client-made id is saved as an update of zero rows.
+- The guest mapping lives in one Platform file and was fiddly in four places. Naming the table with `[Table]` on a shared entity may remove two of them. That is untested.
 
 ### Object mapping
 
@@ -355,7 +375,9 @@ Keycloak proves who someone is. Everything about what they may do lives in our d
 ```text
 Keycloak               login page, passwords, MFA, reset, tokens
    | subject id
-Integration.Identity   root account: our user id <-> provider + subject
+Integration.Identity   the adapter: sign-in through OIDC, no storage
+   | provider + subject id
+Accounts               root account: our user id <-> provider + subject
    | our user id
 BackofficeUsers        BackofficeUser, backoffice roles, backoffice permissions
 StorefrontUsers        StorefrontUser, storefront roles, storefront permissions
@@ -364,7 +386,7 @@ Experience modules     endpoints require a permission, never a role
 Other Domain modules   handle commands, know nothing of roles or permissions
 ```
 
-- `Integration.Identity` owns the root account. It maps our user id to the provider and its subject id. It is the only code that talks to Keycloak.
+- `Integration.Identity` is the adapter to Keycloak. It is the only code that talks to Keycloak, and it stores nothing. The root account lives in a Domain module, `Accounts`, which maps our user id to the provider and its subject id. `Accounts` also keeps the session keys. Pulse does the same with `app-auth` and its Keycloak integration.
 - Each app has a users module in the Domain tier, such as `BackofficeUsers`. It owns the app's user entity, its roles and its permission list. The user links to the root account by our user id.
 - An Experience module stores nothing. It has no `Persistence` folder and no DbContext. A table that seems to belong to an app belongs to a Domain module.
 - One person can hold a user record in several apps, with unrelated roles in each.
@@ -377,6 +399,14 @@ Other Domain modules   handle commands, know nothing of roles or permissions
 - Per-user extra permissions and a permission catalogue for the admin screen wait until an app needs them.
 - The app speaks standard OIDC. No module references a Keycloak library, so a self-hosted customer can connect their own identity provider.
 - Roles stay in our database even though Keycloak could hold them. Replacing the provider then changes one adapter and no app.
+
+Details the second proof of concept settled.
+
+- Permission constants are a public static class in the main project of the app's users module, such as `BackofficePermissions`. `Contracts` still holds only records and interfaces.
+- An app's user record should be created during sign-in, before the session starts. The second proof of concept created it from an event instead, and a new user's first request could arrive before the record existed.
+
+* The admin role is required data, not demo data. Each users module creates it in every environment, with every permission of its app.
+* The first admin is named in settings. Whoever deploys sets that person's email in an environment variable, such as `Backoffice__FirstAdmin`. When that person signs in, they receive the admin role. After that, admins grant roles inside the app.
 
 ### Pages
 
@@ -397,7 +427,11 @@ Other Domain modules   handle commands, know nothing of roles or permissions
 - Keycloak has one realm, with one confidential client per app.
 - Mutating requests carry an antiforgery header.
 - `/bff/user` returns the claims and a flat permission list. The frontend uses the same permission strings to hide controls. The backend does the enforcing.
-- Mobile apps use the authorization code flow with PKCE and send bearer tokens. One policy scheme picks bearer or cookie per request, and one claims transformation fills in permissions for both.
+- Permissions are loaded on each request. Each Experience module does this in its cookie scheme's `OnValidatePrincipal` event, from its own users module. ASP.NET Core accepts one claims transformation per host, so that hook cannot serve several apps. Mobile apps will use the authorization code flow with PKCE and bearer tokens, which is not built yet.
+
+* The scheme names follow one convention in `Platform.Http`. The three `/bff` endpoints are slices in each Experience module. That is two copies, which the third-copy rule allows.
+* Each app has its own OpenID Connect callback path. Two apps on one path break sign-in.
+* The fallback policy also covers a request that matches no endpoint. An unknown path answers 401 to an anonymous caller, not 404.
 
 ## Host and apps
 
@@ -409,7 +443,7 @@ The host composes modules and holds no business logic. Each app is an Experience
 - One file per endpoint. A new endpoint needs no edit anywhere else.
 - Endpoints are closed by default. The host sets a fallback authorization policy, and a public endpoint says so with `AllowAnonymous`.
 - Modules map relative paths. URL prefixes live in one `RouteConventions` constant, and no other code knows them.
-- An endpoint's operation id is the name of its slice folder, so the generated client method carries the same name.
+- An endpoint's operation id is the name of its slice folder. Hey API names the client method after it. Kiota builds its calls from the URL path instead.
 - Every endpoint declares the responses it can give, so the OpenAPI document and the generated client are complete.
 - Expected failures return `Result<T>`. The host maps them to `ProblemDetails` with a code of the form `<module>.<snake_case_error>`.
 - Validation errors come back as `errors: { field: [...] }`.
@@ -448,10 +482,14 @@ environment variable           Apps__BaseDomain=shop.customer.com
 ### API clients
 
 - OpenAPI is the only contract between an app's backend and its frontend.
-- Each app's BFF writes its own spec at build time through `Microsoft.Extensions.ApiDescription.Server`. That step starts the host, so the host skips Wolverine and the database while it runs.
+- The cloud host's build writes one OpenAPI document per app, through `Microsoft.Extensions.ApiDescription.Server`, and copies each to `web/apps/<app>/openapi.json`. An Experience module is a class library and cannot write its own. That step starts the host, so the host skips Wolverine and the database while it runs.
 - Each frontend generates its own client from that spec. There is no shared client package.
 - A watcher regenerates the client in development. The OpenAPI documents and the generated clients are committed, and CI fails when either is stale.
 - App code never types a URL and never calls the HTTP layer directly.
+
+* .NET 11 writes OpenAPI 3.2 by default and describes every number as "number or string". The build writes 3.1 with strict numbers.
+* Kiota also generates `Login` and `Logout` calls. They must never be used: sign-in is a navigation and sign-out is a form post.
+* The Kiota CLI targets .NET 10. With only .NET 11 installed it needs `DOTNET_ROLL_FORWARD=Major`.
 
 ## Frontends
 
@@ -468,15 +506,17 @@ Each app picks Blazor or React when it is created. There is no default, and the 
 | API client | Kiota | Hey API with its TanStack Query plugin |
 | UI owned by a module | `<Module>.UI` Razor class library | A feature package that exports only `index.ts` |
 | Mobile | Blazor Hybrid | Expo |
-| Boundary check | Project references and architecture tests | `eslint-plugin-boundaries` |
+| Boundary check | Project references, when a module ships a `<Module>.UI` library. Nothing yet inside one app assembly. | `eslint-plugin-boundaries` |
 
 - The Blazor column is a starting set chosen for the TanStack mindset. Each pick needs a spike before it becomes fixed.
-- Bit.Brouter gets a trial in the Blazor example, because it adds loaders and guards that the built-in router lacks.
+- Bit.Brouter worked in a scratch app and is not used. The built-in router with typed links is the standard.
 - Public pages that need search-engine visibility use TanStack Start.
 - A React route file is glue only. It holds the loader, the params and the page component.
 - A frontend feature never imports another feature's internals.
 - Forms mirror backend rules for the user's benefit. The rule itself lives in the backend.
 - The design system exists once per stack.
+
+A React app may keep `src/lib` for app-wide plumbing such as the API client setup. It is the usual React convention. No feature code goes there.
 
 ## Enforcement and agent guidance
 
@@ -487,17 +527,15 @@ Project references are the first safeguard, because code cannot use a project it
 These run in CI and take a few seconds. They find modules through the hosts' references and the tier attribute, so a new module or app needs no test edit.
 
 - No module depends on a module in a higher tier.
-- Every project under `modules/` carries the tier attribute, so none escapes the rules.
+- Every project under `modules/` carries the tier attribute, so none escapes the rules. Test projects are the exception.
 - A module with `internal` entities is referenced only through its `*.Contracts` project.
-- `Contracts` projects contain only records and interfaces.
 - No public entity exposes a public setter or a public state-changing method.
 - Every entity maps to the schema of its own module.
-- A Level 3 Domain project does not reference EF Core. Its entities are mapped with the Fluent API in the Infrastructure project.
 - An Experience module has no database context.
 - Apps do not reference each other.
 - A host references every module its apps use.
 
-There are no size-threshold tests, and no test reads an agent guidance file or any other prose. A new check is added when a real mistake got through, and it tests code.
+There are no size-threshold tests, and no test reads an agent guidance file or any other prose. A new check is added when a real mistake got through, and it tests code. No test polices style or layout, because the examples show those.
 
 Security defaults are tested in the running host: an endpoint with no authorization decision, the cookie flags, the antiforgery token and the return address after sign-in. The first proof of concept passed every test with each of these broken.
 
@@ -586,12 +624,18 @@ Aspire 17 details from the first proof of concept.
 - The Keycloak hosting integration is still a preview package.
 - A published stack uses named volumes, because the default names depend on the checkout path.
 
+* The solution does not build without the Aspire CLI on the path. Every build goes through mise.
+* The AppHost itself must run as Development, through a launch profile that only sets environment variables.
+* The Blazor dev server runs under `dotnet watch`, and the host's forwarder sets the `Origin` header to the dev server's own. Both are needed for Blazor hot reload.
+* The client watcher runs `dotnet watch build` with its own artifacts path, so it never touches the running host's files. `dotnet watch` reads `-p:` as a project, so use `--property:`.
+* From .NET 10 the Web SDK makes `Program` public. Each host has a named marker class, so two hosts fit in one test project.
+
 ### Hostnames and sign-in
 
 - Local names use `<app>.dev.localhost`. Browsers resolve them with no hosts-file edit, and the .NET development certificate covers them. It cannot cover `*.localhost`.
 - Safari on macOS does not resolve these names. Use plain `localhost` there. Node does not resolve them either, so a script that calls the host uses curl or a browser.
 - The one manual step is `dotnet dev-certs https --trust`.
-- Keycloak starts from a committed realm file with test users. The file pins each user's id, because a re-import with new ids orphans our user rows. Our own seed gives each test user a role. Local sign-in is the real OIDC flow.
+- Keycloak starts from a committed realm file with test users. In development it has no data volume and imports the realm on every start, because a volume keeps the first run's port and breaks sign-in on the second start. The file pins each user's id, so a re-import never orphans our user rows. Our own seed gives each test user a role. Local sign-in is the real OIDC flow.
 - A missing secret never blocks startup. The Integration module registers a development stub and logs a warning.
 
 ### Editors
@@ -616,6 +660,10 @@ The first proof of concept published and smoke-tested both stacks, and added thr
 - In the cloud stack, migrations run in a one-shot worker container that the host waits for.
 - Keycloak runs as its own container, in our stack and in a customer's.
 - The Aspire dashboard is off in production, because it would publish a port with no sign-in.
+
+* Keycloak needs a public name of its own, `auth.<base domain>`.
+* Inside the stack the host reaches Keycloak over plain HTTP, which needs `Identity:RequireHttpsMetadata=false`.
+* Aspire does not generate the reverse proxy. The smoke task writes a Caddy file for its own use.
 
 ### Several instances
 
@@ -663,31 +711,40 @@ An example deletes cleanly. No test names an example module, and removing one br
 
 ## To settle in the proof of concept
 
-The first proof of concept answered some of these points. The second one is a full rebuild in a clean repo, to the rules in this tab. It should answer the rest and report back.
+Two proofs of concept answered most of these points. The second was a full rebuild in a clean repo, built from this tab alone.
 
-### Settled by the first proof of concept
+### Settled by the two proofs of concept
 
+- **Links between modules.** One context per module works with the guest-entity convention. The fallback was not needed.
+- **Build order.** Module tests, then architecture tests, then host tests, then the first live run. In the second run those stages found 5, 1 and 8 defects, and the live run then showed only 3 wiring problems.
+- **Several instances.** Both stacks pass with two instances. A scheduled job ran on one instance only.
+- **Hot reload.** Vite and Blazor both work through the host.
+- **Client watcher.** It runs as an AppHost resource. A C# change regenerated the client in 16 seconds.
+- **Versions.** .NET 11 runs Wolverine 6.67 and Aspire 17. Wolverine 7.0.0-rc.3 passed a trial. Node 26 works. TypeScript 7 is blocked by typescript-eslint and Hey API, so apps stay on 6.
 - **Frontend placement.** Every frontend sits in `web/apps/<app>`.
-- **Static files per hostname.** Static files and the fallback page are endpoints scoped with `RequireHost`. This held in a Release build.
-- **Development proxy.** The host forwards unmatched requests to each app's dev server, WebSocket included. Aspire's YARP resource was not tried and is not needed.
+- **Static files per hostname.** Static files and the fallback page are endpoints scoped with `RequireHost`.
+- **Development proxy.** The host forwards unmatched requests to each app's dev server, WebSocket included. Aspire's YARP resource is not needed.
 - **mise.** The Aspire CLI installs through mise, and CI overrides the default environment.
 - **Keycloak.** One realm, one client per app. A self-hosted customer runs Keycloak as a separate container.
-- **Blazor libraries.** Fetchling, PodNet typed links, Blazilla, QuickGrid and .NET 10 validation all worked in a real screen. Bit.Brouter worked in a scratch app and was not adopted.
-- **Thin Platform modules.** Scheduling is empty, Observability holds only tracing names, and Money holds two types.
+- **Blazor libraries.** Fetchling, PodNet typed links, QuickGrid and the built-in validation work in real screens. Bit.Brouter is not used.
+- **Thin Platform modules.** Scheduling holds one attribute, Observability one class, and Money two types.
 
 ### Still open
 
-- [ ] The guest-entity convention: a foreign key to another module's table, with one context per module. Prove this first. The fallback is one context for the host.
-- [ ] The build order. Running module tests before the first live run caught the Wolverine problems cheaply.
-- [ ] Two instances of the host: repeat the smoke test, and check that a scheduled job runs once.
-- [ ] Blazor hot reload through the host. It failed in the first run.
-- [ ] Whether the client-generation watcher and the license server run cleanly as AppHost resources.
+- [ ] Build the first-admin rule from Identity and permissions. The second run had no admin outside demo data.
+- [ ] Create an app's user record during sign-in, not after it.
+- [ ] `mise install` on a clean clone. The sandbox blocked the downloads, so the three-command start is unproven.
+- [ ] Wolverine's static code generation for Release builds.
+- [ ] Whether the pinned Wolverine version includes the leader fix of 27 April 2026.
+- [ ] `[Table]` on shared entities, to simplify the guest mapping.
+- [ ] Blazor's dev server package is deprecated in .NET 11 in favor of `Components.Gateway`.
+- [ ] Hey API renames a response type when its name collides, as in `MyOrdersResponse2`.
+- [ ] Feature boundaries inside one Blazor app.
+- [ ] The spec comparison with the last release, scaffolds for a new app and a new route, and a saga example.
+- [ ] The license server as an AppHost resource, and licensing as a whole.
 - [ ] The SignalR forwarding design and its backplane.
 - [ ] Customer-owned domains on the cloud host, which need a lookup per tenant.
 - [ ] How the two design systems stay in step.
-- [ ] Versions: whether Wolverine and Aspire run on .NET 11, Wolverine 6 or 7, TypeScript 6 or 7, and Node 26.
-- [ ] Whether the snake\_case plugin names complex-type columns such as `Money` with no explicit mapping.
 - [ ] Mobile sign-in with bearer tokens, the upgrade check and push.
-- [ ] Licensing: the server, the client and the grace period.
 
-The first proof of concept ran most of this stack on 30 November 2026. Its findings, an independent review and a fresh-agent trial sit in that repo under docs/poc. Licensing, mobile, SignalR and the design systems have not been run.
+Two proofs of concept ran this stack, on 30 November and 2 December 2026. Each repo holds its findings under docs/poc. Licensing, mobile, SignalR and the design systems have not been run.
