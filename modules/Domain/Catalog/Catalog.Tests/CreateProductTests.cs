@@ -1,5 +1,4 @@
 using Catalog.Contracts;
-using Catalog.Persistence;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

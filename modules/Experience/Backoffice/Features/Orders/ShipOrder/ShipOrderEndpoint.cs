@@ -1,4 +1,4 @@
-using BackofficeUsers.Permissions;
+using BackofficeUsers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;

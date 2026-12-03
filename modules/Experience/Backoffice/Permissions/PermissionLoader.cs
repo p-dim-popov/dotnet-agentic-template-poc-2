@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using BackofficeUsers.Domain;
+using BackofficeUsers;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Orders.Domain;
 using Platform.Persistence;
-using StorefrontUsers.Domain;
+using StorefrontUsers;
 
 namespace Backoffice.Features.Orders;
 

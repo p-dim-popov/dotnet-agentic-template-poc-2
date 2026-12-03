@@ -1,4 +1,4 @@
-using Catalog.Domain;
+using Catalog;
 using Microsoft.EntityFrameworkCore;
 using Orders.Application;
 using Orders.Infrastructure.Persistence;

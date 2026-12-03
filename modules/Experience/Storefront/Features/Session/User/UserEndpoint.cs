@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Platform.Http;
 using Platform.Persistence;
-using StorefrontUsers.Domain;
+using StorefrontUsers;
 
 namespace Storefront.Features.Session;
 

@@ -21,4 +21,4 @@ dotnet-ef migrations add "$name" \
   --project "$project" \
   --startup-project aspire/MigrationWorker \
   --context "${module}DbContext" \
-  --output-dir Persistence/Migrations
+  --output-dir Migrations

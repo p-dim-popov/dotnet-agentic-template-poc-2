@@ -1,12 +1,12 @@
-using Catalog.Domain;
-using CatalogInventory.Domain;
+using Catalog;
+using CatalogInventory;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Platform.Http;
 using Platform.Persistence;
-using StorefrontUsers.Permissions;
+using StorefrontUsers;
 
 namespace Storefront.Features.Catalog;
 

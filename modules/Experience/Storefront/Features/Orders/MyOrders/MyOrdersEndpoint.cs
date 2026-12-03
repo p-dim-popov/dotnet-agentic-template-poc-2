@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Platform.Http;
 using Platform.Persistence;
-using StorefrontUsers.Permissions;
+using StorefrontUsers;
 
 namespace Storefront.Features.Orders;
 

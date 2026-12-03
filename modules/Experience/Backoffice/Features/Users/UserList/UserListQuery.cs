@@ -1,4 +1,4 @@
-using BackofficeUsers.Domain;
+using BackofficeUsers;
 using Microsoft.EntityFrameworkCore;
 using Platform.Persistence;
 

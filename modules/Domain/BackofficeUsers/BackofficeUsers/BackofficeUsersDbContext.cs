@@ -1,0 +1,11 @@
+using Microsoft.EntityFrameworkCore;
+using Platform.Persistence;
+
+namespace BackofficeUsers;
+
+public sealed class BackofficeUsersDbContext(DbContextOptions<BackofficeUsersDbContext> options) : ModuleDbContext(options)
+{
+    public DbSet<BackofficeUser> Users => Set<BackofficeUser>();
+
+    public DbSet<BackofficeRole> Roles => Set<BackofficeRole>();
+}

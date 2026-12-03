@@ -1,4 +1,4 @@
-using BackofficeUsers.Permissions;
+using BackofficeUsers;
 using CatalogInventory.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;

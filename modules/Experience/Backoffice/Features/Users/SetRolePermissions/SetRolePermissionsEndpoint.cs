@@ -1,5 +1,5 @@
+using BackofficeUsers;
 using BackofficeUsers.Contracts;
-using BackofficeUsers.Permissions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;

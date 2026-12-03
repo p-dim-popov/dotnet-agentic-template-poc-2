@@ -1,6 +1,4 @@
 using BackofficeUsers.Contracts;
-using BackofficeUsers.Permissions;
-using BackofficeUsers.Persistence;
 using FluentValidation;
 using Integration.Identity.Contracts;
 using Microsoft.EntityFrameworkCore;

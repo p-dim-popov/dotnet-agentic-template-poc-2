@@ -1,7 +1,4 @@
-using Catalog.Domain;
-using Catalog.Persistence;
-using CatalogInventory.Domain;
-using CatalogInventory.Persistence;
+using Catalog;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;

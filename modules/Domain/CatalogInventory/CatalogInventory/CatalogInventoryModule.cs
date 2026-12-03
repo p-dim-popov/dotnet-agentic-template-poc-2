@@ -1,4 +1,3 @@
-using CatalogInventory.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Hosting;
 using Platform.Kernel;

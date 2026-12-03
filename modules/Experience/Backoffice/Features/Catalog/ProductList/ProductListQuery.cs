@@ -1,5 +1,5 @@
-using Catalog.Domain;
-using CatalogInventory.Domain;
+using Catalog;
+using CatalogInventory;
 using Microsoft.EntityFrameworkCore;
 using Platform.Persistence;
 

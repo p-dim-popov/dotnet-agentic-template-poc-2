@@ -4,8 +4,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Platform.Http;
 using Platform.Kernel;
+using StorefrontUsers;
 using StorefrontUsers.Contracts;
-using StorefrontUsers.Permissions;
 using Wolverine;
 
 namespace Storefront.Features.Profile;

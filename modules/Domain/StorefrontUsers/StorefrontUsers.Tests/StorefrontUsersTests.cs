@@ -3,10 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Platform.Kernel;
 using StorefrontUsers.Contracts;
-using StorefrontUsers.Domain;
-using StorefrontUsers.Features;
-using StorefrontUsers.Permissions;
-using StorefrontUsers.Persistence;
 using Wolverine.Tracking;
 
 namespace StorefrontUsers.Tests;

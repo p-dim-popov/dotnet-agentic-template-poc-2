@@ -1,4 +1,4 @@
-using Catalog.Domain;
+using Catalog;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Orders.Domain;

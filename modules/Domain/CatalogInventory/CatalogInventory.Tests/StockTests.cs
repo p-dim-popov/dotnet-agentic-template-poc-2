@@ -1,7 +1,6 @@
+using Catalog;
 using Catalog.Contracts;
-using Catalog.Domain;
 using CatalogInventory.Contracts;
-using CatalogInventory.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Orders.Contracts;
@@ -110,7 +109,7 @@ public sealed class StockTests(TestHost host)
         return created!.Value;
     }
 
-    private Task<Domain.StockItem> FindStock(Guid productId) => host.InScope(services =>
+    private Task<StockItem> FindStock(Guid productId) => host.InScope(services =>
         services.GetRequiredService<CatalogInventoryDbContext>().StockItems
             .AsNoTracking()
             .SingleAsync(item => item.ProductId == productId, TestContext.Current.CancellationToken));

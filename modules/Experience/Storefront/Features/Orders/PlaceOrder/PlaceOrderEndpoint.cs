@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Orders.Contracts;
 using Platform.Http;
 using Platform.Kernel;
-using StorefrontUsers.Permissions;
+using StorefrontUsers;
 using Wolverine;
 
 namespace Storefront.Features.Orders;
